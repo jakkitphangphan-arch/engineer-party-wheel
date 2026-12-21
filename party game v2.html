@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wheel of Fate Live — เรียลไทม์ Host & Viewer (TH / EN / JP)</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #080a11;
+      --panel: #121726;
+      --panel-2: #1a2236;
+      --accent: #ff3b5c;
+      --gold: #ffc107;
+      --cyan: #22d3ee;
+      --purple: #a855f7;
+      --ok: #22c55e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #27133a 0%, var(--bg) 62%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Confetti Canvas Overlay */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 95;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 22px;
+      background: rgba(12, 16, 28, 0.9);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      z-index: 20;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 900;
+      font-size: 1.15rem;
+    }
+
+    .role-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+
+    .role-host {
+      background: linear-gradient(135deg, var(--gold), #ff6a00);
+      color: #090b12;
+    }
+
+    .role-viewer {
+      background: rgba(34, 211, 238, 0.18);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+    }
+
+    .room-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--panel-2);
+      padding: 6px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+
+    .room-code {
+      font-family: monospace;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--gold);
+      padding: 2px 6px;
+    }
+
+    input.room-input {
+      background: #0d1220;
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      width: 145px;
+      font-family: monospace;
+      font-weight: 700;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      transition: transform 0.12s, opacity 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #24304c;
+    }
+    .btn-cyan {
+      background: linear-gradient(135deg, #06b6d4, #0284c7);
+      color: #fff;
+    }
+    .btn-spin {
+      background: linear-gradient(135deg, var(--gold), #ff5500);
+      color: #090b12;
+      padding: 15px 30px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      box-shadow: 0 10px 28px rgba(255, 193, 7, 0.32);
+    }
+    .btn-ok {
+      background: linear-gradient(135deg, var(--ok), #15803d);
+      color: #fff;
+      padding: 10px 16px;
+    }
+
+    /* Live Status Banner */
+    .status-strip {
+      max-width: 1540px;
+      width: 100%;
+      margin: 14px auto 0;
+      padding: 0 22px;
+      z-index: 10;
+    }
+
+    .status-banner {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-weight: 800;
+      transition: all 0.2s;
+    }
+
+    .status-banner.suspense {
+      border-color: var(--gold);
+      background: linear-gradient(90deg, rgba(255, 193, 7, 0.16), rgba(255, 59, 92, 0.16));
+      animation: pulseBorder 0.45s infinite alternate;
+    }
+
+    .status-banner.announced {
+      border-color: var(--ok);
+      background: linear-gradient(90deg, rgba(34, 197, 94, 0.18), rgba(255, 193, 7, 0.14));
+    }
+
+    @keyframes pulseBorder {
+      from { box-shadow: 0 0 0 rgba(255, 193, 7, 0.1); }
+      to { box-shadow: 0 0 24px rgba(255, 193, 7, 0.45); }
+    }
+
+    .live-pill {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+
+    .live-pill.connected {
+      color: #4ade80;
+      background: rgba(34, 197, 94, 0.15);
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(340px, 1.1fr) 1.08fr 300px;
+      gap: 20px;
+      padding: 16px 22px 24px;
+      max-width: 1540px;
+      width: 100%;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    body.viewer-mode .host-only {
+      display: none !important;
+    }
+
+    @media (max-width: 1180px) {
+      main { grid-template-columns: 1fr 1fr; }
+      .sidebar { grid-column: span 2; }
+    }
+
+    @media (max-width: 780px) {
+      main { grid-template-columns: 1fr; }
+      .sidebar { grid-column: span 1; }
+    }
+
+    .wheel-stage {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      position: relative;
+    }
+
+    .wheel-stage.shuffling {
+      border-color: var(--cyan);
+      box-shadow: 0 0 32px rgba(34, 211, 238, 0.28);
+      animation: shuffleStageShake 0.14s infinite alternate;
+    }
+
+    @keyframes shuffleStageShake {
+      0% { transform: translateX(-2px) rotate(-0.35deg); }
+      100% { transform: translateX(2px) rotate(0.35deg); }
+    }
+
+    .shuffle-overlay-badge {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: rgba(34, 211, 238, 0.18);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      color: var(--cyan);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px);
+      transition: opacity 0.15s, transform 0.15s;
+      z-index: 15;
+    }
+
+    .wheel-stage.shuffling .shuffle-overlay-badge {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: min(440px, 82vw);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      width: 0;
+      height: 0;
+      border-left: 18px solid transparent;
+      border-right: 18px solid transparent;
+      border-top: 38px solid var(--gold);
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.65));
+      transform-origin: 50% 0%;
+    }
+
+    .pointer.tick-bump {
+      animation: pointerKick 0.12s ease-out;
+    }
+
+    @keyframes pointerKick {
+      0% { transform: translateX(-50%) rotate(0deg); }
+      50% { transform: translateX(-50%) rotate(-24deg); }
+      100% { transform: translateX(-50%) rotate(0deg); }
+    }
+
+    canvas#wheelCanvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      box-shadow: 0 0 0 8px #1e263d, 0 0 0 11px rgba(255, 193, 7, 0.35), 0 20px 45px rgba(0, 0, 0, 0.65);
+      transition: transform 0.12s ease-out;
+    }
+
+    .wheel-stage.shuffling canvas#wheelCanvas {
+      filter: brightness(1.08) saturate(1.22);
+    }
+
+    .center-cap {
+      position: absolute;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1);
+      color: #090b12;
+      font-weight: 900;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      border: 4px solid #0f172a;
+      pointer-events: none;
+    }
+
+    .wheel-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .fate-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 460px;
+      justify-content: space-between;
+    }
+
+    .fate-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 700;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .round-pill {
+      background: var(--panel-2);
+      color: var(--cyan);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .chosen-box {
+      background: linear-gradient(145deg, #211936, #131828);
+      border: 1px solid rgba(255, 193, 7, 0.35);
+      border-radius: 20px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .chosen-box.celebrate {
+      border-color: var(--gold);
+      box-shadow: 0 0 32px rgba(255, 193, 7, 0.35);
+      animation: popReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popReveal {
+      0% { transform: scale(0.9); }
+      60% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    .chosen-label {
+      font-size: 0.85rem;
+      color: var(--gold);
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+    }
+
+    .chosen-name {
+      font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+      font-weight: 900;
+      color: #fff;
+      word-break: break-word;
+    }
+
+    .fate-card {
+      background: var(--panel-2);
+      border-left: 5px solid var(--accent);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .fate-card:hover {
+      background: #202a42;
+      border-color: var(--gold);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .fate-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .fate-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: rgba(255, 59, 92, 0.18);
+      color: #ff758f;
+    }
+
+    .fate-badges-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .expand-hint-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+    }
+
+    .lang-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      letter-spacing: 0.4px;
+    }
+
+    .lang-th {
+      background: rgba(255, 193, 7, 0.16);
+      color: var(--gold);
+    }
+
+    .lang-en {
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--cyan);
+    }
+
+    .lang-jp {
+      background: rgba(168, 85, 247, 0.18);
+      color: #d8b4fe;
+    }
+
+    .fate-text {
+      font-size: clamp(1.08rem, 1.8vw, 1.35rem);
+      font-weight: 700;
+      line-height: 1.45;
+      color: #f8fafc;
+    }
+
+    .extra-langs-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    }
+
+    .extra-langs-box.hidden-langs {
+      display: none;
+    }
+
+    .lang-slot {
+      background: rgba(10, 14, 26, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .lang-slot-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .lang-slot-text {
+      font-size: 0.96rem;
+      font-weight: 600;
+      line-height: 1.4;
+      color: #e2e8f0;
+    }
+
+    .history-box {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    .history-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .history-title {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .history-subhint {
+      font-size: 0.74rem;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 145px;
+      overflow-y: auto;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      padding-right: 2px;
+    }
+
+    .history-item {
+      width: 100%;
+      text-align: left;
+      background: rgba(26, 34, 54, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 0.14s, border-color 0.14s, transform 0.12s;
+    }
+
+    .history-item:hover {
+      background: rgba(36, 48, 76, 0.95);
+      border-color: rgba(255, 193, 7, 0.45);
+      transform: translateX(2px);
+    }
+
+    .history-item-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .history-item-cta {
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--gold);
+      background: rgba(255, 193, 7, 0.12);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sidebar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sidebar-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .count-badge {
+      background: var(--panel-2);
+      color: var(--gold);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    textarea {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      min-height: 130px;
+      resize: vertical;
+    }
+
+    textarea.shuffle-flash {
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      background: var(--panel-2);
+      padding: 9px 12px;
+      border-radius: 10px;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 85;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      max-width: 680px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .history-detail-winner {
+      background: linear-gradient(145deg, #211936, #131828);
+      border: 1px solid rgba(255, 193, 7, 0.4);
+      border-radius: 16px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .history-detail-name {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .history-detail-th {
+      background: var(--panel-2);
+      border-left: 5px solid var(--accent);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-detail-th-text {
+      font-size: 1.25rem;
+      font-weight: 800;
+      line-height: 1.45;
+      color: #fff;
+    }
+
+    /* Fullscreen Fate Spotlight Overlay */
+    .fate-spotlight-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 20%, rgba(255, 193, 7, 0.16), rgba(6, 8, 15, 0.96) 65%);
+      backdrop-filter: blur(12px);
+      z-index: 90;
+      padding: clamp(16px, 3vw, 36px);
+      overflow-y: auto;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fate-spotlight-backdrop.open {
+      display: flex;
+      animation: spotlightFadeIn 0.2s ease-out;
+    }
+
+    @keyframes spotlightFadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .spotlight-container {
+      width: 100%;
+      max-width: 1120px;
+      background: linear-gradient(160deg, rgba(24, 32, 54, 0.96), rgba(13, 18, 32, 0.98));
+      border: 2px solid rgba(255, 193, 7, 0.45);
+      border-radius: 28px;
+      padding: clamp(20px, 3.5vw, 40px);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.8), 0 0 50px rgba(255, 193, 7, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(16px, 2.4vw, 26px);
+    }
+
+    .spotlight-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .spotlight-winner-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 193, 7, 0.15);
+      border: 1px solid rgba(255, 193, 7, 0.4);
+      color: var(--gold);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: clamp(1rem, 1.8vw, 1.35rem);
+      font-weight: 900;
+    }
+
+    .spotlight-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .spotlight-main-card {
+      background: rgba(26, 34, 54, 0.92);
+      border-left: 8px solid var(--accent);
+      border-radius: 22px;
+      padding: clamp(18px, 3vw, 32px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform 0.16s, border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .spotlight-main-card.swap-anim {
+      animation: cardSwapPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cardSwapPop {
+      0% { opacity: 0.55; transform: scale(0.985); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .spotlight-main-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .spotlight-tag {
+      display: inline-block;
+      font-size: clamp(0.9rem, 1.4vw, 1.1rem);
+      font-weight: 900;
+      padding: 5px 14px;
+      border-radius: 10px;
+      background: rgba(255, 59, 92, 0.22);
+      color: #ff8fa3;
+    }
+
+    .spotlight-main-text {
+      font-size: clamp(1.8rem, 4.2vw, 3.35rem);
+      font-weight: 900;
+      line-height: 1.32;
+      color: #ffffff;
+      word-break: break-word;
+    }
+
+    .spotlight-langs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .spotlight-langs-grid.hidden-langs {
+      display: none;
+    }
+
+    .spotlight-lang-box {
+      background: rgba(9, 13, 24, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: clamp(16px, 2.2vw, 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.14s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+
+    .spotlight-lang-box:hover {
+      background: rgba(24, 34, 58, 0.95);
+      border-color: var(--gold);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .spotlight-lang-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: clamp(0.88rem, 1.2vw, 1.02rem);
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .spotlight-lang-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .promote-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 193, 7, 0.14);
+      color: var(--gold);
+    }
+
+    .spotlight-lang-body {
+      font-size: clamp(1.2rem, 2.2vw, 1.75rem);
+      font-weight: 700;
+      line-height: 1.42;
+      color: #f1f5f9;
+      word-break: break-word;
+    }
+
+    .spotlight-footer-tip {
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <header>
+    <div class="brand-group">
+      <div class="brand">🎡 WHEEL OF FATE LIVE</div>
+      <span class="role-badge role-host" id="roleBadge">👑 HOST (ผู้ควบคุม)</span>
+      <span class="live-pill" id="liveConnPill">กำลังเตรียมห้อง...</span>
+    </div>
+
+    <div class="room-bar">
+      <span>รหัสห้อง:</span>
+      <span class="room-code" id="roomCodeDisplay">----</span>
+      <button class="btn-secondary btn-sm" id="copyViewerLinkBtn">🔗 คัดลอกลิงก์ Viewer</button>
+
+      <span class="viewer-join-group" style="display:flex; align-items:center; gap:6px; margin-left:4px;">
+        <input type="text" class="room-input" id="joinRoomInput" placeholder="ใส่รหัสห้อง Host" />
+        <button class="btn-cyan btn-sm" id="joinAsViewerBtn">เข้าชมเป็น Viewer</button>
+      </span>
+
+      <button class="btn-secondary btn-sm host-only" id="switchToViewerBtn">สลับเป็นมุมมอง Viewer</button>
+    </div>
+
+    <div class="brand-group">
+      <button class="btn-secondary btn-sm" id="expandFateBtn">🔍 ขยายเต็มจอ</button>
+      <button class="btn-secondary btn-sm" id="toggleLangBtn">🌐 ซ่อน/แสดง EN & JP</button>
+      <button class="btn-secondary btn-sm" id="soundBtn">🔊 เสียง: เปิด</button>
+      <button class="btn-secondary btn-sm host-only" id="editFatesBtn">📜 แก้ไขชะตา (TH/EN/JP)</button>
+    </div>
+  </header>
+
+  <div class="status-strip">
+    <div class="status-banner" id="statusBanner">
+      <div id="statusHeadline">⚪ สถานะ: พร้อมเริ่มรอบใหม่</div>
+      <div id="statusSub" style="font-size:0.88rem; color:var(--muted);">รอ Host กดหมุนวงล้อ</div>
+    </div>
+  </div>
+
+  <main>
+    <!-- 1. WHEEL -->
+    <section class="wheel-stage" id="wheelStage">
+      <div class="shuffle-overlay-badge">🔀 กำลังสับรายชื่อ...</div>
+      <div class="wheel-wrap">
+        <div class="pointer" id="wheelPointer"></div>
+        <canvas id="wheelCanvas" width="700" height="700"></canvas>
+        <div class="center-cap">LIVE</div>
+      </div>
+
+      <div class="wheel-controls host-only">
+        <button class="btn-spin" id="spinBtn">🎯 หมุนวงล้อชะตา (Space)</button>
+        <button class="btn-secondary" id="rerollFateBtn">🎲 สุ่มชะตาใหม่ให้คนเดิม</button>
+      </div>
+    </section>
+
+    <!-- 2. FATE RESULT -->
+    <section class="fate-panel">
+      <div>
+        <div class="fate-header">
+          <span>ผลการสุ่มแบบเรียลไทม์</span>
+          <span class="round-pill" id="roundPill">รอบที่ 0</span>
+        </div>
+
+        <div class="chosen-box" id="chosenBox" style="margin-top: 12px;">
+          <div class="chosen-label" id="chosenLabel">ผู้ที่ถูกวงล้อเลือก</div>
+          <div class="chosen-name" id="chosenName">รอการหมุน...</div>
+        </div>
+
+        <div class="fate-card" id="fateCard" style="margin-top: 14px;" title="คลิกเพื่อขยายชะตาเต็มจอ">
+          <div class="fate-top-row">
+            <div class="fate-tag" id="fateTag">ชะตา / กติกา</div>
+            <div class="fate-badges-right">
+              <span class="expand-hint-pill">🔍 กดขยายเต็มจอ</span>
+              <span class="lang-pill lang-th">TH ภาษาไทย</span>
+            </div>
+          </div>
+          <div class="fate-text" id="fateText">เมื่อวงล้อหยุดชะลอและประกาศผล ชะตาจะเด้งขึ้นทันที</div>
+
+          <div class="extra-langs-box" id="extraLangsBox">
+            <div class="lang-slot">
+              <div class="lang-slot-head">
+                <span class="lang-pill lang-en">EN</span>
+                <span id="fateTagEn">Fate / Rule</span>
+              </div>
+              <div class="lang-slot-text" id="fateTextEn">When the wheel stops, the English fate will appear here.</div>
+            </div>
+
+            <div class="lang-slot">
+              <div class="lang-slot-head">
+                <span class="lang-pill lang-jp">JP</span>
+                <span id="fateTagJp">運命 / ルール</span>
+              </div>
+              <div class="lang-slot-text" id="fateTextJp">ルーレットが止まると、ここに日本語の運命が表示されます。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="history-box">
+        <div class="history-title-row">
+          <div class="history-title">ประวัติล่าสุด</div>
+          <div class="history-subhint">กดที่รายการเพื่อดูรายละเอียด</div>
+        </div>
+        <div class="history-list" id="historyList">
+          <div>ยังไม่มีประวัติการหมุน</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PLAYERS SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <strong>รายชื่อบนวงล้อ</strong>
+        <div class="sidebar-top-actions">
+          <button class="btn-secondary btn-sm host-only" id="shufflePlayersBtn" title="สุ่มสลับลำดับรายชื่อบนวงล้อ">🔀 สลับรายชื่อ</button>
+          <span class="count-badge" id="playerCount">0 ช่อง</span>
+        </div>
+      </div>
+
+      <div class="host-only" style="display:flex; gap:8px;">
+        <button class="btn-secondary" style="flex:1; padding:8px;" id="preset20Btn">สร้าง #01-#20</button>
+        <button class="btn-secondary" style="flex:1; padding:8px;" id="preset30Btn">สร้าง #01-#30</button>
+      </div>
+
+      <textarea id="playersInput" class="host-only" placeholder="ใส่ชื่อหรือเลขที่บรรทัดละ 1 คน (20+ คน)"></textarea>
+      <button class="btn-ok host-only" id="updatePlayersBtn">อัปเดตและซิงก์วงล้อ</button>
+
+      <label class="option-row host-only">
+        <span>ตัดชื่อคนโดนแล้วออกชั่วคราว</span>
+        <input type="checkbox" id="removePickedToggle" />
+      </label>
+
+      <div class="hint">
+        <strong>วิธีใช้งาน Host & Viewer:</strong><br/>
+        - <b>Host (1 คน):</b> กดปุ่มหมุนหรือ <code>Spacebar</code> สถานะการลุ้นและผลลัพธ์ (TH / EN / JP) จะส่งไปหา Viewer ทุกคนอัตโนมัติ<br/>
+        - <b>Viewer:</b> เปิดลิงก์หรือใส่รหัสห้องของ Host เพื่อดูสถานะสดและการประกาศผลได้พร้อมกันทั้งวง<br/>
+        - <b>อ่านไกล & ย้อนหลัง:</b> กดที่กล่องชะตาเพื่อขยายเต็มจอ หรือกดที่ประวัติเพื่อดูชะตาที่คนก่อนหน้าโดน
+      </div>
+    </aside>
+  </main>
+
+  <!-- Fullscreen Fate Spotlight -->
+  <div class="fate-spotlight-backdrop" id="fateSpotlight" aria-modal="true" role="dialog">
+    <div class="spotlight-container" id="spotlightContainer">
+      <div class="spotlight-top-bar">
+        <div class="spotlight-winner-pill" id="spotlightWinner">🎯 ผู้ถูกเลือก: รอการหมุน...</div>
+        <div class="spotlight-actions">
+          <button class="btn-secondary host-only" id="spotlightRerollBtn">🎲 สุ่มชะตาใหม่</button>
+          <button class="btn-secondary" id="spotlightToggleLangBtn">🌐 ซ่อน/แสดง EN & JP</button>
+          <button class="btn-ok" id="closeSpotlightBtn">✕ ปิดหน้าจอขยาย</button>
+        </div>
+      </div>
+
+      <!-- Primary Swappable Card -->
+      <div class="spotlight-main-card" id="spotlightMainCard">
+        <div class="spotlight-main-header">
+          <span class="spotlight-tag" id="spotlightMainTag">ชะตา / กติกา</span>
+          <span class="lang-pill lang-th" id="spotlightMainBadge">TH ภาษาไทย (การ์ดหลัก)</span>
+        </div>
+        <div class="spotlight-main-text" id="spotlightMainText">
+          เมื่อวงล้อหยุดชะลอและประกาศผล ชะตาจะเด้งขึ้นทันที
+        </div>
+      </div>
+
+      <!-- Secondary Clickable Cards (Click any to promote to Main Card) -->
+      <div class="spotlight-langs-grid" id="spotlightLangsGrid">
+        <button type="button" class="spotlight-lang-box" id="spotlightSubCardA" title="คลิกเพื่อสลับขึ้นมาเป็นการ์ดหลัก">
+          <div class="spotlight-lang-header">
+            <div class="spotlight-lang-head-left">
+              <span class="lang-pill lang-en" id="spotlightSubBadgeA">EN</span>
+              <span id="spotlightSubTagA">Fate / Rule</span>
+            </div>
+            <span class="promote-badge">⬆ กดสลับเป็นการ์ดหลัก</span>
+          </div>
+          <div class="spotlight-lang-body" id="spotlightSubTextA">
+            When the wheel stops, the English fate will appear here.
+          </div>
+        </button>
+
+        <button type="button" class="spotlight-lang-box" id="spotlightSubCardB" title="คลิกเพื่อสลับขึ้นมาเป็นการ์ดหลัก">
+          <div class="spotlight-lang-header">
+            <div class="spotlight-lang-head-left">
+              <span class="lang-pill lang-jp" id="spotlightSubBadgeB">JP</span>
+              <span id="spotlightSubTagB">運命 / ルール</span>
+            </div>
+            <span class="promote-badge">⬆ กดสลับเป็นการ์ดหลัก</span>
+          </div>
+          <div class="spotlight-lang-body" id="spotlightSubTextB">
+            ルーレットが止まると、ここに日本語の運命が表示されます。
+          </div>
+        </button>
+      </div>
+
+      <div class="spotlight-footer-tip">
+        กดที่ข้อความด้านล่างเพื่อ <strong>สลับขึ้นมาเป็นการ์ดหลัก</strong> • กด <strong>Esc</strong> หรือ <strong>✕ ปิดหน้าจอขยาย</strong> เพื่อกลับหน้าวงล้อ
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal History Detail -->
+  <div class="modal-backdrop" id="historyModal" aria-modal="true" role="dialog">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <h3 id="historyModalTitle">📜 รายละเอียดชะตาย้อนหลัง</h3>
+        <span class="round-pill" id="historyModalRound">รอบที่ #1</span>
+      </div>
+
+      <div class="history-detail-winner">
+        <div>
+          <div style="font-size:0.78rem; color:var(--gold); font-weight:800;">ผู้ที่ถูกวงล้อเลือก</div>
+          <div class="history-detail-name" id="historyModalWinner">-</div>
+        </div>
+        <div style="font-size:0.78rem; color:var(--muted); font-weight:700;" id="historyModalTime">-</div>
+      </div>
+
+      <div class="history-detail-th">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span class="fate-tag" id="historyModalTagTh">ชะตา</span>
+          <span class="lang-pill lang-th">TH ภาษาไทย</span>
+        </div>
+        <div class="history-detail-th-text" id="historyModalTextTh">-</div>
+      </div>
+
+      <div class="lang-slot">
+        <div class="lang-slot-head">
+          <span class="lang-pill lang-en">EN</span>
+          <span id="historyModalTagEn">Fate / Rule</span>
+        </div>
+        <div class="lang-slot-text" id="historyModalTextEn">-</div>
+      </div>
+
+      <div class="lang-slot">
+        <div class="lang-slot-head">
+          <span class="lang-pill lang-jp">JP</span>
+          <span id="historyModalTagJp">運命 / ルール</span>
+        </div>
+        <div class="lang-slot-text" id="historyModalTextJp">-</div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
+        <button class="btn-secondary" id="historyOpenSpotlightBtn">🔍 เปิดดูเต็มจอ</button>
+        <button class="btn-ok" id="closeHistoryModalBtn">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Edit Fates (TH | EN | JP) -->
+  <div class="modal-backdrop" id="fateModal">
+    <div class="modal">
+      <h3>แก้ไขรายการชะตา / กติกา (1 บรรทัด = 1 ชะตา, คั่น 3 ภาษาด้วย |)</h3>
+      <div class="hint">
+        รูปแบบ: <code>ภาษาไทย | English | 日本語</code> (เช่น <code>[จัดเต็ม] ยก 1 แก้ว! | [All In] Chug 1 glass! | [一気飲み] 1杯一気！</code>)
+      </div>
+      <textarea id="fatesTextarea" style="min-height: 240px;"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn-secondary" id="closeFateModalBtn">ยกเลิก</button>
+        <button class="btn-ok" id="saveFateModalBtn">บันทึกและซิงก์</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const palette = [
+      "#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4",
+      "#3b82f6", "#8b5cf6", "#ec4899", "#14b8a6", "#f43f5e"
+    ];
+
+    const defaultFates = [
+      "[จัดเต็ม] ยก 1 แก้วรวดเดียว ห้ามวางแก้วก่อนหมด! | [All In] Chug one full glass at once without putting it down! | [一気飲み] グラス1杯を途中で置かずに一気に飲み干そう！",
+      "[แจกของขวัญ] เลือกเพื่อนในวง 2 คน มาดื่มคนละ 1 อึกแทนเรา | [Gift a Sip] Pick 2 friends to take 1 sip each instead of you! | [おすそ分け] 仲間のうち2人を指名して、代わりに一口ずつ飲んでもらおう！",
+      "[ห้ามพูดคำต้องห้าม] ห้ามพูดคำว่า 'กิน / เหล้า / แก้ว / ชน' 3 นาที ใครหลุดดื่ม | [Forbidden Words] Don't say 'drink / booze / glass / cheers' for 3 mins—slip up and drink! | [NGワード] 3分間「飲む・お酒・グラス・乾杯」禁止！言ったら一飲み！",
+      "[เล่าความลับ] เล่าเรื่องที่เพื่อนในวงไม่เคยรู้ 1 เรื่อง หรือดื่ม 1 แก้ว | [Secret Confession] Share a secret nobody here knows, or drink 1 glass! | [秘密の告白] みんなが知らない秘密を1つ話すか、1杯飲もう！",
+      "[ใบ้คำจับเวลา] ใบ้คำให้คนนั่งข้างๆ ทายใน 15 วินาที ทายไม่ได้ดื่มทั้งคู่ | [15s Charades] Act/hint a word to your neighbor in 15s—if they miss, both drink! | [15秒ジェスチャー] 隣の人に15秒でワードを伝えよう！外れたら二人とも飲む！",
+      "[รอดตัว!] รอดชั่วคราวรอบนี้ แต่ถ้าโดนครั้งหน้าคูณสอง! | [Safe For Now] You're safe this round, but if you get hit next time—it's x2! | [今回はセーフ！] 今回はセーフだけど、次に当たったら2倍！",
+      "[คนข้างๆ ซวย] คนที่นั่งติดซ้ายและขวาของคนที่ถูกเลือก ดื่มคนละ 1 อึก | [Collateral Sip] Both players sitting to your left and right take 1 sip! | [両隣も巻き添え] 選ばれた人の左右に座っている人は、それぞれ一口飲もう！",
+      "[ท้าดวล] เลือกคู่ดวลเป่ายิ้งฉุบ 1 คน คนแพ้ดื่ม 1 แก้ว | [Rock-Paper-Scissors] Challenge 1 person to Rock-Paper-Scissors—loser drinks 1 glass! | [じゃんけん対決] 1人を指名してじゃんけん勝負！負けた人が1杯飲む！",
+      "[ร้องต่อท่อน] พิธีกรเปิดท่อนฮุคเพลงฮิต ร้องต่อให้ทันใน 5 วินาที ไม่งั้นดื่ม | [Finish the Hook] Host sings the chorus starter—finish it in 5s or drink! | [サビを歌い継げ] ホストがサビを歌い出し、5秒以内に続けられなければ飲む！",
+      "[ชี้เป้า] ชี้คนที่คิดว่าเมาไวที่สุดในวง คนนั้นดื่ม 1 อึก | [Point & Sip] Point to who you think gets tipsy fastest—that person takes 1 sip! | [一番酔いそう指差し] 一番早く酔いそうな人を指さそう！指された人が一口飲む！"
+    ];
+
+    // URL Params check
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramRoom = (urlParams.get("room") || "").trim().toUpperCase();
+    const paramRole = urlParams.get("role");
+
+    let isHost = paramRole === "viewer" && paramRoom ? false : true;
+    let roomId = paramRoom || generateRoomCode();
+
+    let allPlayers = Array.from({ length: 24 }, (_, i) => `#${String(i + 1).padStart(2, "0")}`);
+    let activePlayers = [...allPlayers];
+    let fates = [...defaultFates];
+
+    let currentAngle = 0;
+    let isSpinning = false;
+    let isShuffling = false;
+    let roundCount = 0;
+    let currentWinner = "";
+    let currentFate = {
+      tag: "ชะตา / กติกา",
+      text: "เมื่อวงล้อหยุดชะลอและประกาศผล ชะตาจะเด้งขึ้นทันที",
+      tagEn: "Fate / Rule",
+      textEn: "When the wheel stops, the English fate will appear here.",
+      tagJp: "運命 / ルール",
+      textJp: "ルーレットが止まると、ここに日本語の運命が表示されます。"
+    };
+    let showExtraLangs = true;
+    let isSpotlightOpen = false;
+    let spotlightPrimaryLang = "th"; // "th" | "en" | "jp"
+    let phase = "idle"; // idle | spinning | suspense | announced
+    // Each item: { id, round, winner, fate, timeStr, summary }
+    let historyItems = [];
+    let selectedHistoryItem = null;
+    let soundOn = true;
+    let audioCtx = null;
+
+    // DOM
+    const wheelStageEl = document.getElementById("wheelStage");
+    const canvas = document.getElementById("wheelCanvas");
+    const ctx = canvas.getContext("2d");
+    const pointerEl = document.getElementById("wheelPointer");
+    const statusBanner = document.getElementById("statusBanner");
+    const statusHeadline = document.getElementById("statusHeadline");
+    const statusSub = document.getElementById("statusSub");
+    const liveConnPill = document.getElementById("liveConnPill");
+    const roomCodeDisplay = document.getElementById("roomCodeDisplay");
+    const joinRoomInput = document.getElementById("joinRoomInput");
+    const chosenBox = document.getElementById("chosenBox");
+    const chosenLabel = document.getElementById("chosenLabel");
+    const chosenNameEl = document.getElementById("chosenName");
+    const fateCardEl = document.getElementById("fateCard");
+    const fateTagEl = document.getElementById("fateTag");
+    const fateTextEl = document.getElementById("fateText");
+    const fateTagEnEl = document.getElementById("fateTagEn");
+    const fateTextEnEl = document.getElementById("fateTextEn");
+    const fateTagJpEl = document.getElementById("fateTagJp");
+    const fateTextJpEl = document.getElementById("fateTextJp");
+    const extraLangsBox = document.getElementById("extraLangsBox");
+    const roundPillEl = document.getElementById("roundPill");
+    const historyListEl = document.getElementById("historyList");
+    const playersInput = document.getElementById("playersInput");
+    const playerCountEl = document.getElementById("playerCount");
+    const removePickedToggle = document.getElementById("removePickedToggle");
+
+    // Spotlight DOM
+    const fateSpotlightEl = document.getElementById("fateSpotlight");
+    const spotlightWinnerEl = document.getElementById("spotlightWinner");
+    const spotlightMainCardEl = document.getElementById("spotlightMainCard");
+    const spotlightMainTagEl = document.getElementById("spotlightMainTag");
+    const spotlightMainBadgeEl = document.getElementById("spotlightMainBadge");
+    const spotlightMainTextEl = document.getElementById("spotlightMainText");
+    const spotlightLangsGridEl = document.getElementById("spotlightLangsGrid");
+    const spotlightSubCardAEl = document.getElementById("spotlightSubCardA");
+    const spotlightSubBadgeAEl = document.getElementById("spotlightSubBadgeA");
+    const spotlightSubTagAEl = document.getElementById("spotlightSubTagA");
+    const spotlightSubTextAEl = document.getElementById("spotlightSubTextA");
+    const spotlightSubCardBEl = document.getElementById("spotlightSubCardB");
+    const spotlightSubBadgeBEl = document.getElementById("spotlightSubBadgeB");
+    const spotlightSubTagBEl = document.getElementById("spotlightSubTagB");
+    const spotlightSubTextBEl = document.getElementById("spotlightSubTextB");
+
+    // History Modal DOM
+    const historyModalEl = document.getElementById("historyModal");
+    const historyModalRoundEl = document.getElementById("historyModalRound");
+    const historyModalWinnerEl = document.getElementById("historyModalWinner");
+    const historyModalTimeEl = document.getElementById("historyModalTime");
+    const historyModalTagThEl = document.getElementById("historyModalTagTh");
+    const historyModalTextThEl = document.getElementById("historyModalTextTh");
+    const historyModalTagEnEl = document.getElementById("historyModalTagEn");
+    const historyModalTextEnEl = document.getElementById("historyModalTextEn");
+    const historyModalTagJpEl = document.getElementById("historyModalTagJp");
+    const historyModalTextJpEl = document.getElementById("historyModalTextJp");
+
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function formatNowTime() {
+      return new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function normalizeHistoryItem(item, indexFallback = 0) {
+      if (typeof item === "string") {
+        return {
+          id: `legacy_${indexFallback}_${item.slice(0, 12)}`,
+          round: indexFallback + 1,
+          winner: "-",
+          timeStr: "-",
+          summary: item,
+          fate: {
+            tag: "บันทึกย้อนหลัง",
+            text: item,
+            tagEn: "History Record",
+            textEn: item,
+            tagJp: "履歴記録",
+            textJp: item
+          }
+        };
+      }
+      const fateObj = item.fate || {
+        tag: "ชะตา",
+        text: item.summary || "-",
+        tagEn: "Fate",
+        textEn: item.summary || "-",
+        tagJp: "運命",
+        textJp: item.summary || "-"
+      };
+      return {
+        id: item.id || `hist_${item.round || indexFallback}`,
+        round: item.round || indexFallback + 1,
+        winner: item.winner || "-",
+        timeStr: item.timeStr || "-",
+        summary: item.summary || `#${item.round || indexFallback + 1} ${item.winner || "-"} → ${fateObj.text}`,
+        fate: fateObj
+      };
+    }
+
+    // Audio
+    function playTick(pitch = 700, vol = 0.08) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(pitch, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.055);
+      } catch (_) {}
+    }
+
+    function playDrumrollPulse(progress) {
+      const pitch = 320 + Math.sin(progress * Math.PI * 14) * 140 + progress * 220;
+      playTick(pitch, 0.11);
+    }
+
+    function playAnnounceFanfare() {
+      if (!soundOn) return;
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, idx) => {
+        setTimeout(() => playTick(freq, 0.13), idx * 80);
+      });
+    }
+
+    // Confetti engine
+    const confettiCanvas = document.getElementById("confettiCanvas");
+    const cctx = confettiCanvas.getContext("2d");
+    let confettiParticles = [];
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeConfetti);
+    resizeConfetti();
+
+    function launchConfetti() {
+      const colors = ["#ffc107", "#ff3b5c", "#22d3ee", "#22c55e", "#a855f7", "#ffffff"];
+      for (let i = 0; i < 110; i++) {
+        confettiParticles.push({
+          x: window.innerWidth * (0.2 + Math.random() * 0.6),
+          y: -20 - Math.random() * 120,
+          vx: (Math.random() - 0.5) * 8,
+          vy: 3 + Math.random() * 6,
+          size: 6 + Math.random() * 7,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+          life: 1
+        });
+      }
+    }
+
+    function stepConfetti() {
+      cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles = confettiParticles.filter((p) => p.y < confettiCanvas.height + 30);
+      confettiParticles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12;
+        p.rot += p.vRot;
+
+        cctx.save();
+        cctx.translate(p.x, p.y);
+        cctx.rotate(p.rot);
+        cctx.fillStyle = p.color;
+        cctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        cctx.restore();
+      });
+      requestAnimationFrame(stepConfetti);
+    }
+    stepConfetti();
+
+    // History Detail Modal helpers
+    function openHistoryModal(item) {
+      const norm = normalizeHistoryItem(item);
+      selectedHistoryItem = norm;
+      historyModalRoundEl.textContent = `รอบที่ #${norm.round}`;
+      historyModalWinnerEl.textContent = norm.winner;
+      historyModalTimeEl.textContent = norm.timeStr && norm.timeStr !== "-" ? `เวลา ${norm.timeStr}` : "";
+
+      historyModalTagThEl.textContent = norm.fate.tag || "ชะตา";
+      historyModalTextThEl.textContent = norm.fate.text || "-";
+
+      historyModalTagEnEl.textContent = norm.fate.tagEn || "Fate / Rule";
+      historyModalTextEnEl.textContent = norm.fate.textEn || "-";
+
+      historyModalTagJpEl.textContent = norm.fate.tagJp || "運命 / ルール";
+      historyModalTextJpEl.textContent = norm.fate.textJp || "-";
+
+      historyModalEl.classList.add("open");
+      playTick(760, 0.05);
+    }
+
+    function closeHistoryModal() {
+      historyModalEl.classList.remove("open");
+    }
+
+    // Fullscreen Spotlight & Language Swap helpers
+    function getLangData(langKey, fateSource = currentFate) {
+      if (langKey === "en") {
+        return {
+          key: "en",
+          badgeText: "EN ENGLISH",
+          badgeClass: "lang-pill lang-en",
+          accentColor: "var(--cyan)",
+          tag: fateSource.tagEn || "Fate / Rule",
+          text: fateSource.textEn || "-"
+        };
+      }
+      if (langKey === "jp") {
+        return {
+          key: "jp",
+          badgeText: "JP 日本語",
+          badgeClass: "lang-pill lang-jp",
+          accentColor: "var(--purple)",
+          tag: fateSource.tagJp || "運命 / ルール",
+          text: fateSource.textJp || "-"
+        };
+      }
+      return {
+        key: "th",
+        badgeText: "TH ภาษาไทย",
+        badgeClass: "lang-pill lang-th",
+        accentColor: "var(--accent)",
+        tag: fateSource.tag || "ชะตา / กติกา",
+        text: fateSource.text || ""
+      };
+    }
+
+    function promoteSpotlightLang(langKey, animateSwap = true) {
+      if (!["th", "en", "jp"].includes(langKey)) return;
+      spotlightPrimaryLang = langKey;
+      syncSpotlightUI(animateSwap);
+      playTick(840, 0.06);
+    }
+
+    function openSpotlight() {
+      isSpotlightOpen = true;
+      fateSpotlightEl.classList.add("open");
+      syncSpotlightUI(false);
+    }
+
+    function closeSpotlight() {
+      isSpotlightOpen = false;
+      fateSpotlightEl.classList.remove("open");
+    }
+
+    function syncSpotlightUI(animateSwap = false) {
+      const winnerLabel = phase === "spinning" || phase === "suspense"
+        ? "วงล้อกำลังหมุน... (???)"
+        : currentWinner
+          ? `ผู้ถูกเลือก: ${currentWinner} (รอบที่ ${roundCount})`
+          : "รอการหมุนวงล้อ";
+
+      spotlightWinnerEl.textContent = `🎯 ${winnerLabel}`;
+
+      const order = ["th", "en", "jp"];
+      const primary = getLangData(spotlightPrimaryLang);
+      const secondaryKeys = order.filter((k) => k !== spotlightPrimaryLang);
+      const subA = getLangData(secondaryKeys[0]);
+      const subB = getLangData(secondaryKeys[1]);
+
+      spotlightMainTagEl.textContent = primary.tag;
+      spotlightMainBadgeEl.textContent = `${primary.badgeText} • การ์ดหลัก`;
+      spotlightMainBadgeEl.className = primary.badgeClass;
+      spotlightMainTextEl.textContent = primary.text;
+      spotlightMainCardEl.style.borderLeftColor = primary.accentColor;
+
+      if (animateSwap) {
+        spotlightMainCardEl.classList.remove("swap-anim");
+        void spotlightMainCardEl.offsetWidth;
+        spotlightMainCardEl.classList.add("swap-anim");
+      }
+
+      spotlightSubCardAEl.dataset.lang = subA.key;
+      spotlightSubBadgeAEl.textContent = subA.badgeText;
+      spotlightSubBadgeAEl.className = subA.badgeClass;
+      spotlightSubTagAEl.textContent = subA.tag;
+      spotlightSubTextAEl.textContent = subA.text;
+
+      spotlightSubCardBEl.dataset.lang = subB.key;
+      spotlightSubBadgeBEl.textContent = subB.badgeText;
+      spotlightSubBadgeBEl.className = subB.badgeClass;
+      spotlightSubTagBEl.textContent = subB.tag;
+      spotlightSubTextBEl.textContent = subB.text;
+
+      spotlightLangsGridEl.classList.toggle("hidden-langs", !showExtraLangs);
+      document.getElementById("spotlightRerollBtn").disabled = !isHost || !currentWinner || isSpinning;
+    }
+
+    // Shuffle Card Animation on Wheel & List
+    function runCardShuffleAnimation(onComplete) {
+      if (isShuffling || isSpinning || activePlayers.length < 2) return;
+      isShuffling = true;
+      wheelStageEl.classList.add("shuffling");
+      playersInput.classList.add("shuffle-flash");
+      document.getElementById("shufflePlayersBtn").disabled = true;
+      document.getElementById("spinBtn").disabled = true;
+
+      const totalSteps = 9;
+      let step = 0;
+      const baseAngle = currentAngle;
+
+      const interval = setInterval(() => {
+        step += 1;
+        activePlayers = shuffleArray(activePlayers);
+        // Subtle card-riffle rotation & scale kick
+        currentAngle = baseAngle + Math.sin(step * 1.4) * 0.14;
+        const scale = step % 2 === 0 ? 1.02 : 0.98;
+        canvas.style.transform = `scale(${scale})`;
+        pointerEl.classList.remove("tick-bump");
+        void pointerEl.offsetWidth;
+        pointerEl.classList.add("tick-bump");
+        playTick(540 + step * 55, 0.075);
+        drawWheel();
+
+        if (step >= totalSteps) {
+          clearInterval(interval);
+          currentAngle = baseAngle;
+          canvas.style.transform = "scale(1)";
+          if (activePlayers.length === allPlayers.length) {
+            allPlayers = [...activePlayers];
+          }
+          wheelStageEl.classList.remove("shuffling");
+          playersInput.classList.remove("shuffle-flash");
+          isShuffling = false;
+          playTick(980, 0.11);
+          if (typeof onComplete === "function") onComplete();
+        }
+      }, 75);
+    }
+
+    // Realtime sync (BroadcastChannel + PeerJS)
+    const bc = new BroadcastChannel(`wheel_fate_room_${roomId}`);
+    let peer = null;
+    let hostConn = null;
+    let viewerConns = [];
+
+    function broadcastState(payload) {
+      const msg = { ...payload, roomId, ts: Date.now() };
+      bc.postMessage(msg);
+      if (isHost && viewerConns.length) {
+        viewerConns.forEach((conn) => {
+          if (conn.open) conn.send(msg);
+        });
+      }
+    }
+
+    function getSnapshot() {
+      return {
+        type: "STATE_SYNC",
+        activePlayers,
+        allPlayers,
+        currentAngle,
+        isSpinning,
+        phase,
+        roundCount,
+        currentWinner,
+        currentFate,
+        showExtraLangs,
+        historyItems
+      };
+    }
+
+    function initRealtime() {
+      roomCodeDisplay.textContent = roomId;
+      document.body.classList.toggle("viewer-mode", !isHost);
+      const badge = document.getElementById("roleBadge");
+      if (isHost) {
+        badge.textContent = "👑 HOST (ผู้ควบคุม)";
+        badge.className = "role-badge role-host";
+      } else {
+        badge.textContent = "👀 VIEWER (ผู้ชมสด)";
+        badge.className = "role-badge role-viewer";
+      }
+
+      bc.onmessage = (ev) => handleIncomingMessage(ev.data);
+
+      if (peer) {
+        try { peer.destroy(); } catch (_) {}
+      }
+
+      const peerId = isHost ? `wof-host-${roomId}` : undefined;
+      peer = new Peer(peerId);
+
+      peer.on("open", () => {
+        if (isHost) {
+          liveConnPill.textContent = "🟢 ห้องเปิดพร้อมซิงก์";
+          liveConnPill.classList.add("connected");
+          broadcastState(getSnapshot());
+        } else {
+          connectViewerToHost();
+        }
+      });
+
+      peer.on("connection", (conn) => {
+        if (!isHost) return;
+        viewerConns.push(conn);
+        conn.on("open", () => {
+          conn.send({ ...getSnapshot(), roomId });
+        });
+        conn.on("close", () => {
+          viewerConns = viewerConns.filter((c) => c !== conn);
+        });
+      });
+
+      peer.on("error", () => {
+        if (!isHost) {
+          liveConnPill.textContent = "🟡 กำลังรอ Host / ใช้โหมดแท็บเดียวกัน";
+          liveConnPill.classList.remove("connected");
+        }
+      });
+    }
+
+    function connectViewerToHost() {
+      liveConnPill.textContent = "กำลังเชื่อมกับ Host...";
+      liveConnPill.classList.remove("connected");
+      const conn = peer.connect(`wof-host-${roomId}`);
+      hostConn = conn;
+      conn.on("open", () => {
+        liveConnPill.textContent = "🟢 เชื่อมต่อ Host เรียบร้อย";
+        liveConnPill.classList.add("connected");
+      });
+      conn.on("data", (data) => handleIncomingMessage(data));
+      conn.on("close", () => {
+        liveConnPill.textContent = "🔴 หลุดการเชื่อมต่อ Host";
+        liveConnPill.classList.remove("connected");
+      });
+    }
+
+    function handleIncomingMessage(msg) {
+      if (!msg || msg.roomId !== roomId) return;
+
+      if (msg.type === "STATE_SYNC") {
+        allPlayers = msg.allPlayers || allPlayers;
+        activePlayers = msg.activePlayers || activePlayers;
+        currentAngle = msg.currentAngle ?? currentAngle;
+        isSpinning = !!msg.isSpinning;
+        phase = msg.phase || "idle";
+        roundCount = msg.roundCount ?? roundCount;
+        currentWinner = msg.currentWinner || "";
+        currentFate = msg.currentFate || currentFate;
+        if (typeof msg.showExtraLangs === "boolean") showExtraLangs = msg.showExtraLangs;
+        historyItems = (msg.historyItems || historyItems).map((it, idx) => normalizeHistoryItem(it, idx));
+        syncUIFromState(false);
+      } else if (msg.type === "TICK_ANGLE" && !isHost) {
+        currentAngle = msg.angle;
+        phase = msg.phase;
+        if (msg.tick) {
+          pointerEl.classList.remove("tick-bump");
+          void pointerEl.offsetWidth;
+          pointerEl.classList.add("tick-bump");
+          if (phase === "suspense") {
+            playDrumrollPulse(msg.progress || 0.8);
+          } else {
+            playTick(680, 0.06);
+          }
+        }
+        updateStatusBanner();
+        drawWheel();
+        if (isSpotlightOpen) syncSpotlightUI(false);
+      } else if (msg.type === "RESULT_ANNOUNCE" && !isHost) {
+        phase = "announced";
+        isSpinning = false;
+        currentAngle = msg.angle;
+        roundCount = msg.roundCount;
+        currentWinner = msg.winner;
+        currentFate = msg.fate;
+        historyItems = (msg.historyItems || []).map((it, idx) => normalizeHistoryItem(it, idx));
+        activePlayers = msg.activePlayers;
+        syncUIFromState(true);
+      }
+    }
+
+    function renderHistoryList() {
+      if (!historyItems.length) {
+        historyListEl.innerHTML = "<div>ยังไม่มีประวัติการหมุน</div>";
+        return;
+      }
+
+      historyListEl.innerHTML = "";
+      historyItems.forEach((rawItem, idx) => {
+        const item = normalizeHistoryItem(rawItem, idx);
+        historyItems[idx] = item;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "history-item";
+        btn.title = "คลิกเพื่อดูชะตาเต็มและคำแปล TH/EN/JP ของรอบนี้";
+
+        const textSpan = document.createElement("span");
+        textSpan.className = "history-item-text";
+        textSpan.textContent = item.summary;
+
+        const ctaSpan = document.createElement("span");
+        ctaSpan.className = "history-item-cta";
+        ctaSpan.textContent = "ดูชะตา";
+
+        btn.appendChild(textSpan);
+        btn.appendChild(ctaSpan);
+        btn.addEventListener("click", () => openHistoryModal(item));
+        historyListEl.appendChild(btn);
+      });
+    }
+
+    function syncUIFromState(triggerCelebration) {
+      playersInput.value = allPlayers.join("\n");
+      playerCountEl.textContent = `${activePlayers.length} / ${allPlayers.length} คน`;
+      roundPillEl.textContent = `รอบที่ ${roundCount}`;
+
+      fateTagEl.textContent = currentFate.tag || "ชะตา / กติกา";
+      fateTextEl.textContent = currentFate.text || "";
+
+      fateTagEnEl.textContent = currentFate.tagEn || "Fate / Rule";
+      fateTextEnEl.textContent = currentFate.textEn || "-";
+
+      fateTagJpEl.textContent = currentFate.tagJp || "運命 / ルール";
+      fateTextJpEl.textContent = currentFate.textJp || "-";
+
+      extraLangsBox.classList.toggle("hidden-langs", !showExtraLangs);
+
+      if (phase === "spinning" || phase === "suspense") {
+        chosenLabel.textContent = "วงล้อกำลังหมุน...";
+        chosenNameEl.textContent = "???";
+        chosenBox.classList.remove("celebrate");
+      } else if (currentWinner) {
+        chosenLabel.textContent = "🎉 ผู้ที่ถูกวงล้อเลือก";
+        chosenNameEl.textContent = currentWinner;
+        if (triggerCelebration) {
+          chosenBox.classList.remove("celebrate");
+          void chosenBox.offsetWidth;
+          chosenBox.classList.add("celebrate");
+          launchConfetti();
+          playAnnounceFanfare();
+        }
+      } else {
+        chosenLabel.textContent = "ผู้ที่ถูกวงล้อเลือก";
+        chosenNameEl.textContent = "รอการหมุน...";
+      }
+
+      renderHistoryList();
+      updateStatusBanner();
+      drawWheel();
+      if (isSpotlightOpen) syncSpotlightUI(false);
+      if (isHost) {
+        const busy = isSpinning || isShuffling;
+        document.getElementById("spinBtn").disabled = busy || activePlayers.length === 0;
+        document.getElementById("rerollFateBtn").disabled = busy || !currentWinner;
+        document.getElementById("shufflePlayersBtn").disabled = busy || activePlayers.length < 2;
+      }
+    }
+
+    function updateStatusBanner() {
+      statusBanner.classList.remove("suspense", "announced");
+      if (phase === "spinning") {
+        statusHeadline.textContent = "🔥 สถานะ: วงล้อกำลังหมุนเต็มแรง!";
+        statusSub.textContent = "ทุกคนในวงจับตาดูให้ดี";
+      } else if (phase === "suspense") {
+        statusBanner.classList.add("suspense");
+        statusHeadline.textContent = "⚠️ สถานะ: ใกล้หยุดแล้ว!! หัวใจจะวาย...";
+        statusSub.textContent = "จังหวะกำลังหน่วง ลุ้นว่าเข็มจะจิ้มโดนใคร!";
+      } else if (phase === "announced") {
+        statusBanner.classList.add("announced");
+        statusHeadline.textContent = `🎊 สถานะ: ประกาศผลรอบที่ ${roundCount} แล้ว!`;
+        statusSub.textContent = `${currentWinner} — ${currentFate.text}`;
+      } else {
+        statusHeadline.textContent = "⚪ สถานะ: พร้อมเริ่มรอบใหม่";
+        statusSub.textContent = isHost ? "กดปุ่มหมุนหรือ Spacebar เพื่อเริ่ม" : "รอ Host สั่งหมุนวงล้อ";
+      }
+    }
+
+    // Wheel Drawing
+    function drawWheel() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const r = w / 2 - 8;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (!activePlayers.length) {
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 28px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("ไม่มีรายชื่อบนวงล้อ", cx, cy);
+        return;
+      }
+
+      const n = activePlayers.length;
+      const arc = (Math.PI * 2) / n;
+      const fontSize = n > 28 ? 15 : n > 20 ? 18 : 22;
+
+      for (let i = 0; i < n; i++) {
+        const start = currentAngle + i * arc;
+        const end = start + arc;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.fill();
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(9, 11, 18, 0.55)";
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + arc / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `bold ${fontSize}px sans-serif`;
+        ctx.shadowColor = "rgba(0,0,0,0.65)";
+        ctx.shadowBlur = 4;
+        const label = activePlayers[i].length > 14 ? activePlayers[i].slice(0, 13) + "…" : activePlayers[i];
+        ctx.fillText(label, r - 18, fontSize / 3);
+        ctx.restore();
+      }
+    }
+
+    function getWinnerIndex() {
+      const n = activePlayers.length;
+      const arc = (Math.PI * 2) / n;
+      const pointerAngle = (Math.PI * 1.5 - currentAngle) % (Math.PI * 2);
+      const normalized = (pointerAngle + Math.PI * 2) % (Math.PI * 2);
+      return Math.floor(normalized / arc) % n;
+    }
+
+    function splitTagAndBody(rawPart, fallbackTag, fallbackBody) {
+      const cleaned = (rawPart || "").trim();
+      if (!cleaned) return { tag: fallbackTag, body: fallbackBody };
+      const match = cleaned.match(/^\[(.+?)\]\s*(.+)$/);
+      if (match) return { tag: match[1].trim(), body: match[2].trim() };
+      return { tag: fallbackTag, body: cleaned };
+    }
+
+    function pickFate() {
+      if (!fates.length) {
+        return {
+          tag: "ชะตา",
+          text: "ไม่มีกติกาในระบบ",
+          tagEn: "Fate",
+          textEn: "No rules in list",
+          tagJp: "運命",
+          textJp: "ルールが登録されていません"
+        };
+      }
+      const raw = fates[Math.floor(Math.random() * fates.length)];
+      const [thPart, enPart, jpPart] = raw.split("|");
+
+      const th = splitTagAndBody(thPart, "ชะตาวงเหล้า", "ไม่มีข้อความภาษาไทย");
+      const en = splitTagAndBody(enPart, "Party Fate", "No English translation provided.");
+      const jp = splitTagAndBody(jpPart, "パーティ運命", "日本語訳が設定されていません。");
+
+      return {
+        tag: th.tag,
+        text: th.body,
+        tagEn: en.tag,
+        textEn: en.body,
+        tagJp: jp.tag,
+        textJp: jp.body
+      };
+    }
+
+    // Host Spin Action
+    function spinWheel() {
+      if (!isHost || isSpinning || isShuffling || !activePlayers.length) return;
+      isSpinning = true;
+      phase = "spinning";
+      document.getElementById("spinBtn").disabled = true;
+      document.getElementById("rerollFateBtn").disabled = true;
+      document.getElementById("shufflePlayersBtn").disabled = true;
+      chosenLabel.textContent = "วงล้อกำลังหมุน...";
+      chosenNameEl.textContent = "???";
+      chosenBox.classList.remove("celebrate");
+      updateStatusBanner();
+      if (isSpotlightOpen) syncSpotlightUI(false);
+      broadcastState(getSnapshot());
+
+      const extraSpins = (5 + Math.random() * 4) * Math.PI * 2;
+      const randomOffset = Math.random() * Math.PI * 2;
+      const startAngle = currentAngle;
+      const targetAngle = startAngle + extraSpins + randomOffset;
+      const duration = 4300;
+      const startTime = performance.now();
+      let lastTickStep = 0;
+      const n = activePlayers.length;
+      const stepSize = (Math.PI * 2) / n;
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / duration);
+        const eased = 1 - Math.pow(1 - t, 4.3);
+        currentAngle = startAngle + (targetAngle - startAngle) * eased;
+
+        const prevPhase = phase;
+        phase = t >= 0.68 ? "suspense" : "spinning";
+        if (phase !== prevPhase) {
+          updateStatusBanner();
+          if (isSpotlightOpen) syncSpotlightUI(false);
+        }
+
+        const tickCount = Math.floor(currentAngle / stepSize);
+        let didTick = false;
+        if (tickCount !== lastTickStep) {
+          lastTickStep = tickCount;
+          didTick = true;
+          pointerEl.classList.remove("tick-bump");
+          void pointerEl.offsetWidth;
+          pointerEl.classList.add("tick-bump");
+          if (phase === "suspense") {
+            playDrumrollPulse(t);
+          } else {
+            playTick(680 + (1 - t) * 320, 0.07);
+          }
+        }
+
+        drawWheel();
+        broadcastState({
+          type: "TICK_ANGLE",
+          angle: currentAngle,
+          phase,
+          tick: didTick,
+          progress: t
+        });
+
+        if (t < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          const idx = getWinnerIndex();
+          const winner = activePlayers[idx];
+          currentWinner = winner;
+          roundCount += 1;
+          currentFate = pickFate();
+          phase = "announced";
+          isSpinning = false;
+
+          const record = {
+            id: `r_${roundCount}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            round: roundCount,
+            winner,
+            timeStr: formatNowTime(),
+            summary: `#${roundCount} ${winner} → ${currentFate.text}`,
+            fate: { ...currentFate }
+          };
+
+          historyItems.unshift(record);
+          if (historyItems.length > 25) historyItems.pop();
+
+          if (removePickedToggle.checked) {
+            activePlayers.splice(idx, 1);
+          }
+
+          syncUIFromState(true);
+          broadcastState({
+            type: "RESULT_ANNOUNCE",
+            angle: currentAngle,
+            roundCount,
+            winner,
+            fate: currentFate,
+            historyItems,
+            activePlayers
+          });
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function rerollCurrentFate() {
+      if (!isHost || !currentWinner || isSpinning || isShuffling) return;
+      currentFate = pickFate();
+      phase = "announced";
+
+      if (historyItems.length > 0 && historyItems[0].round === roundCount) {
+        const latest = normalizeHistoryItem(historyItems[0], 0);
+        latest.fate = { ...currentFate };
+        latest.summary = `#${roundCount} ${currentWinner} → ${currentFate.text}`;
+        historyItems[0] = latest;
+      }
+
+      syncUIFromState(true);
+      broadcastState(getSnapshot());
+    }
+
+    function toggleExtraLanguages() {
+      showExtraLangs = !showExtraLangs;
+      syncUIFromState(false);
+      if (isHost) {
+        broadcastState(getSnapshot());
+      }
+    }
+
+    // Buttons & Events
+    document.getElementById("spinBtn").addEventListener("click", spinWheel);
+    document.getElementById("rerollFateBtn").addEventListener("click", rerollCurrentFate);
+    document.getElementById("spotlightRerollBtn").addEventListener("click", rerollCurrentFate);
+
+    fateCardEl.addEventListener("click", openSpotlight);
+    document.getElementById("expandFateBtn").addEventListener("click", openSpotlight);
+    document.getElementById("closeSpotlightBtn").addEventListener("click", closeSpotlight);
+
+    spotlightSubCardAEl.addEventListener("click", () => {
+      promoteSpotlightLang(spotlightSubCardAEl.dataset.lang, true);
+    });
+
+    spotlightSubCardBEl.addEventListener("click", () => {
+      promoteSpotlightLang(spotlightSubCardBEl.dataset.lang, true);
+    });
+
+    fateSpotlightEl.addEventListener("click", (e) => {
+      if (e.target === fateSpotlightEl) {
+        closeSpotlight();
+      }
+    });
+
+    document.getElementById("closeHistoryModalBtn").addEventListener("click", closeHistoryModal);
+    historyModalEl.addEventListener("click", (e) => {
+      if (e.target === historyModalEl) {
+        closeHistoryModal();
+      }
+    });
+
+    document.getElementById("historyOpenSpotlightBtn").addEventListener("click", () => {
+      if (!selectedHistoryItem) return;
+      currentWinner = selectedHistoryItem.winner;
+      roundCount = selectedHistoryItem.round;
+      currentFate = { ...selectedHistoryItem.fate };
+      phase = "announced";
+      closeHistoryModal();
+      syncUIFromState(false);
+      openSpotlight();
+      if (isHost) {
+        broadcastState(getSnapshot());
+      }
+    });
+
+    document.getElementById("toggleLangBtn").addEventListener("click", toggleExtraLanguages);
+    document.getElementById("spotlightToggleLangBtn").addEventListener("click", toggleExtraLanguages);
+
+    document.getElementById("shufflePlayersBtn").addEventListener("click", () => {
+      if (!isHost || isSpinning || isShuffling || activePlayers.length < 2) return;
+      runCardShuffleAnimation(() => {
+        syncUIFromState(false);
+        broadcastState(getSnapshot());
+      });
+    });
+
+    document.getElementById("updatePlayersBtn").addEventListener("click", () => {
+      if (!isHost) return;
+      const cleaned = playersInput.value.split("\n").map((s) => s.trim()).filter(Boolean);
+      if (!cleaned.length) return;
+      allPlayers = cleaned;
+      activePlayers = [...allPlayers];
+      phase = "idle";
+      syncUIFromState(false);
+      broadcastState(getSnapshot());
+    });
+
+    document.getElementById("preset20Btn").addEventListener("click", () => {
+      if (!isHost) return;
+      allPlayers = Array.from({ length: 20 }, (_, i) => `#${String(i + 1).padStart(2, "0")}`);
+      activePlayers = [...allPlayers];
+      phase = "idle";
+      syncUIFromState(false);
+      broadcastState(getSnapshot());
+    });
+
+    document.getElementById("preset30Btn").addEventListener("click", () => {
+      if (!isHost) return;
+      allPlayers = Array.from({ length: 30 }, (_, i) => `#${String(i + 1).padStart(2, "0")}`);
+      activePlayers = [...allPlayers];
+      phase = "idle";
+      syncUIFromState(false);
+      broadcastState(getSnapshot());
+    });
+
+    removePickedToggle.addEventListener("change", () => {
+      if (!isHost) return;
+      if (!removePickedToggle.checked && activePlayers.length < allPlayers.length) {
+        activePlayers = [...allPlayers];
+        syncUIFromState(false);
+        broadcastState(getSnapshot());
+      }
+    });
+
+    document.getElementById("copyViewerLinkBtn").addEventListener("click", () => {
+      const baseUrl = `${window.location.origin}${window.location.pathname}`;
+      const viewerUrl = `${baseUrl}?room=${encodeURIComponent(roomId)}&role=viewer`;
+      navigator.clipboard?.writeText(viewerUrl).catch(() => {});
+      alert(`คัดลอกลิงก์ Viewer แล้ว!\nรหัสห้อง: ${roomId}\nลิงก์: ${viewerUrl}`);
+    });
+
+    document.getElementById("joinAsViewerBtn").addEventListener("click", () => {
+      const entered = joinRoomInput.value.trim().toUpperCase();
+      if (!entered) {
+        alert("กรุณาใส่รหัสห้องของ Host ก่อนครับ");
+        return;
+      }
+      roomId = entered;
+      isHost = false;
+      initRealtime();
+    });
+
+    document.getElementById("switchToViewerBtn").addEventListener("click", () => {
+      isHost = false;
+      initRealtime();
+    });
+
+    const soundBtn = document.getElementById("soundBtn");
+    soundBtn.addEventListener("click", () => {
+      soundOn = !soundOn;
+      soundBtn.textContent = soundOn ? "🔊 เสียง: เปิด" : "🔇 เสียง: ปิด";
+    });
+
+    // Fate modal
+    const fateModal = document.getElementById("fateModal");
+    const fatesTextarea = document.getElementById("fatesTextarea");
+
+    document.getElementById("editFatesBtn").addEventListener("click", () => {
+      fatesTextarea.value = fates.join("\n");
+      fateModal.classList.add("open");
+    });
+
+    document.getElementById("closeFateModalBtn").addEventListener("click", () => {
+      fateModal.classList.remove("open");
+    });
+
+    document.getElementById("saveFateModalBtn").addEventListener("click", () => {
+      const next = fatesTextarea.value.split("\n").map((s) => s.trim()).filter(Boolean);
+      if (next.length) fates = next;
+      fateModal.classList.remove("open");
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Escape") {
+        if (historyModalEl.classList.contains("open")) {
+          closeHistoryModal();
+          return;
+        }
+        if (isSpotlightOpen) {
+          closeSpotlight();
+          return;
+        }
+        if (fateModal.classList.contains("open")) {
+          fateModal.classList.remove("open");
+          return;
+        }
+      }
+      if (!isHost) return;
+      if (["TEXTAREA", "INPUT"].includes(document.activeElement.tagName)) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        spinWheel();
+      }
+    });
+
+    syncUIFromState(false);
+    initRealtime();
+  </script>
+</body>
+</html>
