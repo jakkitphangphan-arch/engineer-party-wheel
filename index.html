@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wheel of Fate Live — เรียลไทม์ Host & Viewer (TH / EN / JP)</title>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <title>Wheel of Fate — เกมวงล้อวงเหล้า (TH / EN / JP)</title>
   <style>
     :root {
       --bg: #080a11;
@@ -67,54 +66,14 @@
       font-size: 1.15rem;
     }
 
-    .role-badge {
+    .mode-badge {
       padding: 4px 10px;
       border-radius: 999px;
       font-size: 0.76rem;
       font-weight: 900;
-      letter-spacing: 0.5px;
-    }
-
-    .role-host {
+      letter-spacing: 0.4px;
       background: linear-gradient(135deg, var(--gold), #ff6a00);
       color: #090b12;
-    }
-
-    .role-viewer {
-      background: rgba(34, 211, 238, 0.18);
-      color: var(--cyan);
-      border: 1px solid rgba(34, 211, 238, 0.4);
-    }
-
-    .room-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      background: var(--panel-2);
-      padding: 6px 10px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      font-size: 0.85rem;
-    }
-
-    .room-code {
-      font-family: monospace;
-      font-size: 0.95rem;
-      font-weight: 800;
-      color: var(--gold);
-      padding: 2px 6px;
-    }
-
-    input.room-input {
-      background: #0d1220;
-      color: #fff;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      width: 145px;
-      font-family: monospace;
-      font-weight: 700;
     }
 
     button {
@@ -138,10 +97,6 @@
     }
     .btn-secondary:hover:not(:disabled) {
       background: #24304c;
-    }
-    .btn-cyan {
-      background: linear-gradient(135deg, #06b6d4, #0284c7);
-      color: #fff;
     }
     .btn-spin {
       background: linear-gradient(135deg, var(--gold), #ff5500);
@@ -196,19 +151,6 @@
       to { box-shadow: 0 0 24px rgba(255, 193, 7, 0.45); }
     }
 
-    .live-pill {
-      font-size: 0.8rem;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--panel-2);
-      color: var(--muted);
-    }
-
-    .live-pill.connected {
-      color: #4ade80;
-      background: rgba(34, 197, 94, 0.15);
-    }
-
     main {
       flex: 1;
       display: grid;
@@ -219,10 +161,6 @@
       width: 100%;
       margin: 0 auto;
       align-items: start;
-    }
-
-    body.viewer-mode .host-only {
-      display: none !important;
     }
 
     @media (max-width: 1180px) {
@@ -926,36 +864,23 @@
 
   <header>
     <div class="brand-group">
-      <div class="brand">🎡 WHEEL OF FATE LIVE</div>
-      <span class="role-badge role-host" id="roleBadge">👑 HOST (ผู้ควบคุม)</span>
-      <span class="live-pill" id="liveConnPill">กำลังเตรียมห้อง...</span>
-    </div>
-
-    <div class="room-bar">
-      <span>รหัสห้อง:</span>
-      <span class="room-code" id="roomCodeDisplay">----</span>
-      <button class="btn-secondary btn-sm" id="copyViewerLinkBtn">🔗 คัดลอกลิงก์ Viewer</button>
-
-      <span class="viewer-join-group" style="display:flex; align-items:center; gap:6px; margin-left:4px;">
-        <input type="text" class="room-input" id="joinRoomInput" placeholder="ใส่รหัสห้อง Host" />
-        <button class="btn-cyan btn-sm" id="joinAsViewerBtn">เข้าชมเป็น Viewer</button>
-      </span>
-
-      <button class="btn-secondary btn-sm host-only" id="switchToViewerBtn">สลับเป็นมุมมอง Viewer</button>
+      <div class="brand">🎡 WHEEL OF FATE</div>
+      <span class="mode-badge">🍻 PARTY WHEEL</span>
     </div>
 
     <div class="brand-group">
       <button class="btn-secondary btn-sm" id="expandFateBtn">🔍 ขยายเต็มจอ</button>
       <button class="btn-secondary btn-sm" id="toggleLangBtn">🌐 ซ่อน/แสดง EN & JP</button>
       <button class="btn-secondary btn-sm" id="soundBtn">🔊 เสียง: เปิด</button>
-      <button class="btn-secondary btn-sm host-only" id="editFatesBtn">📜 แก้ไขชะตา (TH/EN/JP)</button>
+      <button class="btn-secondary btn-sm" id="resetGameBtn">🔄 รีเซ็ตเกม</button>
+      <button class="btn-secondary btn-sm" id="editFatesBtn">📜 แก้ไขชะตา (TH/EN/JP)</button>
     </div>
   </header>
 
   <div class="status-strip">
     <div class="status-banner" id="statusBanner">
       <div id="statusHeadline">⚪ สถานะ: พร้อมเริ่มรอบใหม่</div>
-      <div id="statusSub" style="font-size:0.88rem; color:var(--muted);">รอ Host กดหมุนวงล้อ</div>
+      <div id="statusSub" style="font-size:0.88rem; color:var(--muted);">กดปุ่มหมุนหรือ Spacebar เพื่อเริ่ม</div>
     </div>
   </div>
 
@@ -966,10 +891,10 @@
       <div class="wheel-wrap">
         <div class="pointer" id="wheelPointer"></div>
         <canvas id="wheelCanvas" width="700" height="700"></canvas>
-        <div class="center-cap">LIVE</div>
+        <div class="center-cap">SPIN</div>
       </div>
 
-      <div class="wheel-controls host-only">
+      <div class="wheel-controls">
         <button class="btn-spin" id="spinBtn">🎯 หมุนวงล้อชะตา (Space)</button>
         <button class="btn-secondary" id="rerollFateBtn">🎲 สุ่มชะตาใหม่ให้คนเดิม</button>
       </div>
@@ -979,7 +904,7 @@
     <section class="fate-panel">
       <div>
         <div class="fate-header">
-          <span>ผลการสุ่มแบบเรียลไทม์</span>
+          <span>ผลการสุ่มชะตา</span>
           <span class="round-pill" id="roundPill">รอบที่ 0</span>
         </div>
 
@@ -1034,29 +959,29 @@
       <div class="sidebar-top">
         <strong>รายชื่อบนวงล้อ</strong>
         <div class="sidebar-top-actions">
-          <button class="btn-secondary btn-sm host-only" id="shufflePlayersBtn" title="สุ่มสลับลำดับรายชื่อบนวงล้อ">🔀 สลับรายชื่อ</button>
-          <span class="count-badge" id="playerCount">0 ช่อง</span>
+          <button class="btn-secondary btn-sm" id="shufflePlayersBtn" title="สุ่มสลับลำดับรายชื่อบนวงล้อ">🔀 สลับรายชื่อ</button>
+          <span class="count-badge" id="playerCount">0 คน</span>
         </div>
       </div>
 
-      <div class="host-only" style="display:flex; gap:8px;">
+      <div style="display:flex; gap:8px;">
         <button class="btn-secondary" style="flex:1; padding:8px;" id="preset20Btn">สร้าง #01-#20</button>
         <button class="btn-secondary" style="flex:1; padding:8px;" id="preset30Btn">สร้าง #01-#30</button>
       </div>
 
-      <textarea id="playersInput" class="host-only" placeholder="ใส่ชื่อหรือเลขที่บรรทัดละ 1 คน (20+ คน)"></textarea>
-      <button class="btn-ok host-only" id="updatePlayersBtn">อัปเดตและซิงก์วงล้อ</button>
+      <textarea id="playersInput" placeholder="ใส่ชื่อหรือเลขที่บรรทัดละ 1 คน (20+ คน)"></textarea>
+      <button class="btn-ok" id="updatePlayersBtn">อัปเดตวงล้อ</button>
 
-      <label class="option-row host-only">
+      <label class="option-row">
         <span>ตัดชื่อคนโดนแล้วออกชั่วคราว</span>
         <input type="checkbox" id="removePickedToggle" />
       </label>
 
       <div class="hint">
-        <strong>วิธีใช้งาน Host & Viewer:</strong><br/>
-        - <b>Host (1 คน):</b> กดปุ่มหมุนหรือ <code>Spacebar</code> สถานะการลุ้นและผลลัพธ์ (TH / EN / JP) จะส่งไปหา Viewer ทุกคนอัตโนมัติ<br/>
-        - <b>Viewer:</b> เปิดลิงก์หรือใส่รหัสห้องของ Host เพื่อดูสถานะสดและการประกาศผลได้พร้อมกันทั้งวง<br/>
-        - <b>อ่านไกล & ย้อนหลัง:</b> กดที่กล่องชะตาเพื่อขยายเต็มจอ หรือกดที่ประวัติเพื่อดูชะตาที่คนก่อนหน้าโดน
+        <strong>วิธีเล่นในวง:</strong><br/>
+        - กด <b>หมุนวงล้อชะตา</b> หรือ <code>Spacebar</code> เพื่อสุ่มคนโดนและชะตา<br/>
+        - กดที่ <b>กล่องชะตา</b> เพื่อขยายเต็มจอ และกดที่ภาษา EN / JP เพื่อสลับเป็นการ์ดหลัก<br/>
+        - กดที่ <b>ประวัติล่าสุด</b> เพื่อย้อนดูชะตาของรอบก่อนหน้า
       </div>
     </aside>
   </main>
@@ -1067,7 +992,7 @@
       <div class="spotlight-top-bar">
         <div class="spotlight-winner-pill" id="spotlightWinner">🎯 ผู้ถูกเลือก: รอการหมุน...</div>
         <div class="spotlight-actions">
-          <button class="btn-secondary host-only" id="spotlightRerollBtn">🎲 สุ่มชะตาใหม่</button>
+          <button class="btn-secondary" id="spotlightRerollBtn">🎲 สุ่มชะตาใหม่</button>
           <button class="btn-secondary" id="spotlightToggleLangBtn">🌐 ซ่อน/แสดง EN & JP</button>
           <button class="btn-ok" id="closeSpotlightBtn">✕ ปิดหน้าจอขยาย</button>
         </div>
@@ -1176,7 +1101,7 @@
       <textarea id="fatesTextarea" style="min-height: 240px;"></textarea>
       <div style="display:flex; justify-content:flex-end; gap:10px;">
         <button class="btn-secondary" id="closeFateModalBtn">ยกเลิก</button>
-        <button class="btn-ok" id="saveFateModalBtn">บันทึกและซิงก์</button>
+        <button class="btn-ok" id="saveFateModalBtn">บันทึกชะตา</button>
       </div>
     </div>
   </div>
@@ -1200,14 +1125,6 @@
       "[ชี้เป้า] ชี้คนที่คิดว่าเมาไวที่สุดในวง คนนั้นดื่ม 1 อึก | [Point & Sip] Point to who you think gets tipsy fastest—that person takes 1 sip! | [一番酔いそう指差し] 一番早く酔いそうな人を指さそう！指された人が一口飲む！"
     ];
 
-    // URL Params check
-    const urlParams = new URLSearchParams(window.location.search);
-    const paramRoom = (urlParams.get("room") || "").trim().toUpperCase();
-    const paramRole = urlParams.get("role");
-
-    let isHost = paramRole === "viewer" && paramRoom ? false : true;
-    let roomId = paramRoom || generateRoomCode();
-
     let allPlayers = Array.from({ length: 24 }, (_, i) => `#${String(i + 1).padStart(2, "0")}`);
     let activePlayers = [...allPlayers];
     let fates = [...defaultFates];
@@ -1229,7 +1146,6 @@
     let isSpotlightOpen = false;
     let spotlightPrimaryLang = "th"; // "th" | "en" | "jp"
     let phase = "idle"; // idle | spinning | suspense | announced
-    // Each item: { id, round, winner, fate, timeStr, summary }
     let historyItems = [];
     let selectedHistoryItem = null;
     let soundOn = true;
@@ -1243,9 +1159,6 @@
     const statusBanner = document.getElementById("statusBanner");
     const statusHeadline = document.getElementById("statusHeadline");
     const statusSub = document.getElementById("statusSub");
-    const liveConnPill = document.getElementById("liveConnPill");
-    const roomCodeDisplay = document.getElementById("roomCodeDisplay");
-    const joinRoomInput = document.getElementById("joinRoomInput");
     const chosenBox = document.getElementById("chosenBox");
     const chosenLabel = document.getElementById("chosenLabel");
     const chosenNameEl = document.getElementById("chosenName");
@@ -1291,13 +1204,6 @@
     const historyModalTextEnEl = document.getElementById("historyModalTextEn");
     const historyModalTagJpEl = document.getElementById("historyModalTagJp");
     const historyModalTextJpEl = document.getElementById("historyModalTextJp");
-
-    function generateRoomCode() {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let code = "";
-      for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
-      return code;
-    }
 
     function shuffleArray(arr) {
       const copy = [...arr];
@@ -1542,7 +1448,7 @@
       spotlightSubTextBEl.textContent = subB.text;
 
       spotlightLangsGridEl.classList.toggle("hidden-langs", !showExtraLangs);
-      document.getElementById("spotlightRerollBtn").disabled = !isHost || !currentWinner || isSpinning;
+      document.getElementById("spotlightRerollBtn").disabled = !currentWinner || isSpinning;
     }
 
     // Shuffle Card Animation on Wheel & List
@@ -1561,7 +1467,6 @@
       const interval = setInterval(() => {
         step += 1;
         activePlayers = shuffleArray(activePlayers);
-        // Subtle card-riffle rotation & scale kick
         currentAngle = baseAngle + Math.sin(step * 1.4) * 0.14;
         const scale = step % 2 === 0 ? 1.02 : 0.98;
         canvas.style.transform = `scale(${scale})`;
@@ -1585,148 +1490,6 @@
           if (typeof onComplete === "function") onComplete();
         }
       }, 75);
-    }
-
-    // Realtime sync (BroadcastChannel + PeerJS)
-    const bc = new BroadcastChannel(`wheel_fate_room_${roomId}`);
-    let peer = null;
-    let hostConn = null;
-    let viewerConns = [];
-
-    function broadcastState(payload) {
-      const msg = { ...payload, roomId, ts: Date.now() };
-      bc.postMessage(msg);
-      if (isHost && viewerConns.length) {
-        viewerConns.forEach((conn) => {
-          if (conn.open) conn.send(msg);
-        });
-      }
-    }
-
-    function getSnapshot() {
-      return {
-        type: "STATE_SYNC",
-        activePlayers,
-        allPlayers,
-        currentAngle,
-        isSpinning,
-        phase,
-        roundCount,
-        currentWinner,
-        currentFate,
-        showExtraLangs,
-        historyItems
-      };
-    }
-
-    function initRealtime() {
-      roomCodeDisplay.textContent = roomId;
-      document.body.classList.toggle("viewer-mode", !isHost);
-      const badge = document.getElementById("roleBadge");
-      if (isHost) {
-        badge.textContent = "👑 HOST (ผู้ควบคุม)";
-        badge.className = "role-badge role-host";
-      } else {
-        badge.textContent = "👀 VIEWER (ผู้ชมสด)";
-        badge.className = "role-badge role-viewer";
-      }
-
-      bc.onmessage = (ev) => handleIncomingMessage(ev.data);
-
-      if (peer) {
-        try { peer.destroy(); } catch (_) {}
-      }
-
-      const peerId = isHost ? `wof-host-${roomId}` : undefined;
-      peer = new Peer(peerId);
-
-      peer.on("open", () => {
-        if (isHost) {
-          liveConnPill.textContent = "🟢 ห้องเปิดพร้อมซิงก์";
-          liveConnPill.classList.add("connected");
-          broadcastState(getSnapshot());
-        } else {
-          connectViewerToHost();
-        }
-      });
-
-      peer.on("connection", (conn) => {
-        if (!isHost) return;
-        viewerConns.push(conn);
-        conn.on("open", () => {
-          conn.send({ ...getSnapshot(), roomId });
-        });
-        conn.on("close", () => {
-          viewerConns = viewerConns.filter((c) => c !== conn);
-        });
-      });
-
-      peer.on("error", () => {
-        if (!isHost) {
-          liveConnPill.textContent = "🟡 กำลังรอ Host / ใช้โหมดแท็บเดียวกัน";
-          liveConnPill.classList.remove("connected");
-        }
-      });
-    }
-
-    function connectViewerToHost() {
-      liveConnPill.textContent = "กำลังเชื่อมกับ Host...";
-      liveConnPill.classList.remove("connected");
-      const conn = peer.connect(`wof-host-${roomId}`);
-      hostConn = conn;
-      conn.on("open", () => {
-        liveConnPill.textContent = "🟢 เชื่อมต่อ Host เรียบร้อย";
-        liveConnPill.classList.add("connected");
-      });
-      conn.on("data", (data) => handleIncomingMessage(data));
-      conn.on("close", () => {
-        liveConnPill.textContent = "🔴 หลุดการเชื่อมต่อ Host";
-        liveConnPill.classList.remove("connected");
-      });
-    }
-
-    function handleIncomingMessage(msg) {
-      if (!msg || msg.roomId !== roomId) return;
-
-      if (msg.type === "STATE_SYNC") {
-        allPlayers = msg.allPlayers || allPlayers;
-        activePlayers = msg.activePlayers || activePlayers;
-        currentAngle = msg.currentAngle ?? currentAngle;
-        isSpinning = !!msg.isSpinning;
-        phase = msg.phase || "idle";
-        roundCount = msg.roundCount ?? roundCount;
-        currentWinner = msg.currentWinner || "";
-        currentFate = msg.currentFate || currentFate;
-        if (typeof msg.showExtraLangs === "boolean") showExtraLangs = msg.showExtraLangs;
-        historyItems = (msg.historyItems || historyItems).map((it, idx) => normalizeHistoryItem(it, idx));
-        syncUIFromState(false);
-      } else if (msg.type === "TICK_ANGLE" && !isHost) {
-        currentAngle = msg.angle;
-        phase = msg.phase;
-        if (msg.tick) {
-          pointerEl.classList.remove("tick-bump");
-          void pointerEl.offsetWidth;
-          pointerEl.classList.add("tick-bump");
-          if (phase === "suspense") {
-            playDrumrollPulse(msg.progress || 0.8);
-          } else {
-            playTick(680, 0.06);
-          }
-        }
-        updateStatusBanner();
-        drawWheel();
-        if (isSpotlightOpen) syncSpotlightUI(false);
-      } else if (msg.type === "RESULT_ANNOUNCE" && !isHost) {
-        phase = "announced";
-        isSpinning = false;
-        currentAngle = msg.angle;
-        roundCount = msg.roundCount;
-        currentWinner = msg.winner;
-        currentFate = msg.fate;
-        historyItems = (msg.historyItems || []).map((it, idx) => normalizeHistoryItem(it, idx));
-        activePlayers = msg.activePlayers;
-        syncUIFromState(true);
-      }
     }
 
     function renderHistoryList() {
@@ -1799,12 +1562,11 @@
       updateStatusBanner();
       drawWheel();
       if (isSpotlightOpen) syncSpotlightUI(false);
-      if (isHost) {
-        const busy = isSpinning || isShuffling;
-        document.getElementById("spinBtn").disabled = busy || activePlayers.length === 0;
-        document.getElementById("rerollFateBtn").disabled = busy || !currentWinner;
-        document.getElementById("shufflePlayersBtn").disabled = busy || activePlayers.length < 2;
-      }
+
+      const busy = isSpinning || isShuffling;
+      document.getElementById("spinBtn").disabled = busy || activePlayers.length === 0;
+      document.getElementById("rerollFateBtn").disabled = busy || !currentWinner;
+      document.getElementById("shufflePlayersBtn").disabled = busy || activePlayers.length < 2;
     }
 
     function updateStatusBanner() {
@@ -1822,7 +1584,7 @@
         statusSub.textContent = `${currentWinner} — ${currentFate.text}`;
       } else {
         statusHeadline.textContent = "⚪ สถานะ: พร้อมเริ่มรอบใหม่";
-        statusSub.textContent = isHost ? "กดปุ่มหมุนหรือ Spacebar เพื่อเริ่ม" : "รอ Host สั่งหมุนวงล้อ";
+        statusSub.textContent = "กดปุ่มหมุนหรือ Spacebar เพื่อเริ่ม";
       }
     }
 
@@ -1925,9 +1687,8 @@
       };
     }
 
-    // Host Spin Action
     function spinWheel() {
-      if (!isHost || isSpinning || isShuffling || !activePlayers.length) return;
+      if (isSpinning || isShuffling || !activePlayers.length) return;
       isSpinning = true;
       phase = "spinning";
       document.getElementById("spinBtn").disabled = true;
@@ -1938,7 +1699,6 @@
       chosenBox.classList.remove("celebrate");
       updateStatusBanner();
       if (isSpotlightOpen) syncSpotlightUI(false);
-      broadcastState(getSnapshot());
 
       const extraSpins = (5 + Math.random() * 4) * Math.PI * 2;
       const randomOffset = Math.random() * Math.PI * 2;
@@ -1964,10 +1724,8 @@
         }
 
         const tickCount = Math.floor(currentAngle / stepSize);
-        let didTick = false;
         if (tickCount !== lastTickStep) {
           lastTickStep = tickCount;
-          didTick = true;
           pointerEl.classList.remove("tick-bump");
           void pointerEl.offsetWidth;
           pointerEl.classList.add("tick-bump");
@@ -1979,13 +1737,6 @@
         }
 
         drawWheel();
-        broadcastState({
-          type: "TICK_ANGLE",
-          angle: currentAngle,
-          phase,
-          tick: didTick,
-          progress: t
-        });
 
         if (t < 1) {
           requestAnimationFrame(animate);
@@ -2015,15 +1766,6 @@
           }
 
           syncUIFromState(true);
-          broadcastState({
-            type: "RESULT_ANNOUNCE",
-            angle: currentAngle,
-            roundCount,
-            winner,
-            fate: currentFate,
-            historyItems,
-            activePlayers
-          });
         }
       }
 
@@ -2031,7 +1773,7 @@
     }
 
     function rerollCurrentFate() {
-      if (!isHost || !currentWinner || isSpinning || isShuffling) return;
+      if (!currentWinner || isSpinning || isShuffling) return;
       currentFate = pickFate();
       phase = "announced";
 
@@ -2043,21 +1785,36 @@
       }
 
       syncUIFromState(true);
-      broadcastState(getSnapshot());
     }
 
     function toggleExtraLanguages() {
       showExtraLangs = !showExtraLangs;
       syncUIFromState(false);
-      if (isHost) {
-        broadcastState(getSnapshot());
-      }
+    }
+
+    function resetGameState() {
+      if (isSpinning || isShuffling) return;
+      activePlayers = [...allPlayers];
+      roundCount = 0;
+      currentWinner = "";
+      currentFate = {
+        tag: "ชะตา / กติกา",
+        text: "เมื่อวงล้อหยุดชะลอและประกาศผล ชะตาจะเด้งขึ้นทันที",
+        tagEn: "Fate / Rule",
+        textEn: "When the wheel stops, the English fate will appear here.",
+        tagJp: "運命 / ルール",
+        textJp: "ルーレットが止まると、ここに日本語の運命が表示されます。"
+      };
+      historyItems = [];
+      phase = "idle";
+      syncUIFromState(false);
     }
 
     // Buttons & Events
     document.getElementById("spinBtn").addEventListener("click", spinWheel);
     document.getElementById("rerollFateBtn").addEventListener("click", rerollCurrentFate);
     document.getElementById("spotlightRerollBtn").addEventListener("click", rerollCurrentFate);
+    document.getElementById("resetGameBtn").addEventListener("click", resetGameState);
 
     fateCardEl.addEventListener("click", openSpotlight);
     document.getElementById("expandFateBtn").addEventListener("click", openSpotlight);
@@ -2093,81 +1850,46 @@
       closeHistoryModal();
       syncUIFromState(false);
       openSpotlight();
-      if (isHost) {
-        broadcastState(getSnapshot());
-      }
     });
 
     document.getElementById("toggleLangBtn").addEventListener("click", toggleExtraLanguages);
     document.getElementById("spotlightToggleLangBtn").addEventListener("click", toggleExtraLanguages);
 
     document.getElementById("shufflePlayersBtn").addEventListener("click", () => {
-      if (!isHost || isSpinning || isShuffling || activePlayers.length < 2) return;
+      if (isSpinning || isShuffling || activePlayers.length < 2) return;
       runCardShuffleAnimation(() => {
         syncUIFromState(false);
-        broadcastState(getSnapshot());
       });
     });
 
     document.getElementById("updatePlayersBtn").addEventListener("click", () => {
-      if (!isHost) return;
       const cleaned = playersInput.value.split("\n").map((s) => s.trim()).filter(Boolean);
       if (!cleaned.length) return;
       allPlayers = cleaned;
       activePlayers = [...allPlayers];
       phase = "idle";
       syncUIFromState(false);
-      broadcastState(getSnapshot());
     });
 
     document.getElementById("preset20Btn").addEventListener("click", () => {
-      if (!isHost) return;
       allPlayers = Array.from({ length: 20 }, (_, i) => `#${String(i + 1).padStart(2, "0")}`);
       activePlayers = [...allPlayers];
       phase = "idle";
       syncUIFromState(false);
-      broadcastState(getSnapshot());
     });
 
     document.getElementById("preset30Btn").addEventListener("click", () => {
-      if (!isHost) return;
       allPlayers = Array.from({ length: 30 }, (_, i) => `#${String(i + 1).padStart(2, "0")}`);
       activePlayers = [...allPlayers];
       phase = "idle";
       syncUIFromState(false);
-      broadcastState(getSnapshot());
     });
 
     removePickedToggle.addEventListener("change", () => {
-      if (!isHost) return;
       if (!removePickedToggle.checked && activePlayers.length < allPlayers.length) {
         activePlayers = [...allPlayers];
         syncUIFromState(false);
-        broadcastState(getSnapshot());
       }
-    });
-
-    document.getElementById("copyViewerLinkBtn").addEventListener("click", () => {
-      const baseUrl = `${window.location.origin}${window.location.pathname}`;
-      const viewerUrl = `${baseUrl}?room=${encodeURIComponent(roomId)}&role=viewer`;
-      navigator.clipboard?.writeText(viewerUrl).catch(() => {});
-      alert(`คัดลอกลิงก์ Viewer แล้ว!\nรหัสห้อง: ${roomId}\nลิงก์: ${viewerUrl}`);
-    });
-
-    document.getElementById("joinAsViewerBtn").addEventListener("click", () => {
-      const entered = joinRoomInput.value.trim().toUpperCase();
-      if (!entered) {
-        alert("กรุณาใส่รหัสห้องของ Host ก่อนครับ");
-        return;
-      }
-      roomId = entered;
-      isHost = false;
-      initRealtime();
-    });
-
-    document.getElementById("switchToViewerBtn").addEventListener("click", () => {
-      isHost = false;
-      initRealtime();
     });
 
     const soundBtn = document.getElementById("soundBtn");
@@ -2210,7 +1932,6 @@
           return;
         }
       }
-      if (!isHost) return;
       if (["TEXTAREA", "INPUT"].includes(document.activeElement.tagName)) return;
       if (e.code === "Space") {
         e.preventDefault();
@@ -2219,7 +1940,6 @@
     });
 
     syncUIFromState(false);
-    initRealtime();
   </script>
 </body>
 </html>
