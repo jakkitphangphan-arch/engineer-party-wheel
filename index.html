@@ -1060,7 +1060,7 @@
 
       <div class="hint">
         <strong>วิธีเล่นในวง:</strong><br/>
-        - เลือก <b>คนกดหมุนตานี้</b> ด้านใต้วงล้อ แล้วกด <b>หมุนวงล้อชะตา</b> หรือ <code>Spacebar</code><br/>
+        - คนที่โดนล่าสุดจะเป็น <b>คนกดหมุนตานี้</b> ในรอบถัดไปโดยอัตโนมัติ (หรือเปลี่ยนเอง/สุ่มคนกดได้)<br/>
         - ถ้าเปิด <b>กันคนกดหมุนไม่ให้โดนตัวเอง</b> ไว้ แล้วเข็มชี้โดนชื่อคนกด ระบบจะกันให้รอดและเลื่อนไปคนถัดไป<br/>
         - กดที่ <b>กล่องชะตา</b> เพื่อขยายเต็มจอ หรือกดที่ <b>ประวัติล่าสุด</b> เพื่อดูย้อนหลัง
       </div>
@@ -1785,9 +1785,10 @@
       } else if (phase === "announced") {
         statusBanner.classList.add("announced");
         statusHeadline.textContent = `🎊 สถานะ: ประกาศผลรอบที่ ${roundCount} แล้ว!`;
+        const nextSpinnerText = currentSpinner ? ` • ตาต่อไปคนกด: ${currentSpinner}` : "";
         statusSub.textContent = lastGuardNote
-          ? `${lastGuardNote} → ${currentWinner} — ${currentFate.text}`
-          : `${currentWinner} — ${currentFate.text}`;
+          ? `${lastGuardNote} → ${currentWinner} — ${currentFate.text}${nextSpinnerText}`
+          : `${currentWinner} — ${currentFate.text}${nextSpinnerText}`;
       } else {
         statusHeadline.textContent = "⚪ สถานะ: พร้อมเริ่มรอบใหม่";
         statusSub.textContent = currentSpinner
@@ -1980,12 +1981,9 @@
 
           if (removePickedToggle.checked) {
             activePlayers.splice(idx, 1);
-          }
-
-          // Advance spinner to the next player in activePlayers if available
-          if (activePlayers.length > 0) {
-            const nextSpinnerIdx = (idx + 1) % activePlayers.length;
-            currentSpinner = activePlayers[nextSpinnerIdx];
+            currentSpinner = activePlayers.length ? activePlayers[idx % activePlayers.length] : "";
+          } else {
+            currentSpinner = winner;
           }
 
           syncUIFromState(true);
