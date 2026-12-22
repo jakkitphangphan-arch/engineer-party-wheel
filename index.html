@@ -1238,16 +1238,20 @@
     ];
 
     const defaultFates = [
-      "[จัดเต็ม] ยก 1 แก้วรวดเดียว ห้ามวางแก้วก่อนหมด! | [All In] Chug one full glass at once without putting it down! | [一気飲み] グラス1杯を途中で置かずに一気に飲み干そう！",
-      "[แจกของขวัญ] เลือกเพื่อนในวง 2 คน มาดื่มคนละ 1 อึกแทนเรา | [Gift a Sip] Pick 2 friends to take 1 sip each instead of you! | [おすそ分け] 仲間のうち2人を指名して、代わりに一口ずつ飲んでもらおう！",
-      "[ห้ามพูดคำต้องห้าม] ห้ามพูดคำว่า 'กิน / เหล้า / แก้ว / ชน' 3 นาที ใครหลุดดื่ม | [Forbidden Words] Don't say 'drink / booze / glass / cheers' for 3 mins—slip up and drink! | [NGワード] 3分間「飲む・お酒・グラス・乾杯」禁止！言ったら一飲み！",
-      "[เล่าความลับ] เล่าเรื่องที่เพื่อนในวงไม่เคยรู้ 1 เรื่อง หรือดื่ม 1 แก้ว | [Secret Confession] Share a secret nobody here knows, or drink 1 glass! | [秘密の告白] みんなが知らない秘密を1つ話すか、1杯飲もう！",
-      "[ใบ้คำจับเวลา] ใบ้คำให้คนนั่งข้างๆ ทายใน 15 วินาที ทายไม่ได้ดื่มทั้งคู่ | [15s Charades] Act/hint a word to your neighbor in 15s—if they miss, both drink! | [15秒ジェスチャー] 隣の人に15秒でワードを伝えよう！外れたら二人とも飲む！",
-      "[รอดตัว!] รอดชั่วคราวรอบนี้ แต่ถ้าโดนครั้งหน้าคูณสอง! | [Safe For Now] You're safe this round, but if you get hit next time—it's x2! | [今回はセーフ！] 今回はセーフだけど、次に当たったら2倍！",
-      "[คนข้างๆ ซวย] คนที่นั่งติดซ้ายและขวาของคนที่ถูกเลือก ดื่มคนละ 1 อึก | [Collateral Sip] Both players sitting to your left and right take 1 sip! | [両隣も巻き添え] 選ばれた人の左右に座っている人は、それぞれ一口飲もう！",
-      "[ท้าดวล] เลือกคู่ดวลเป่ายิ้งฉุบ 1 คน คนแพ้ดื่ม 1 แก้ว | [Rock-Paper-Scissors] Challenge 1 person to Rock-Paper-Scissors—loser drinks 1 glass! | [じゃんけん対決] 1人を指名してじゃんけん勝負！負けた人が1杯飲む！",
-      "[ร้องต่อท่อน] พิธีกรเปิดท่อนฮุคเพลงฮิต ร้องต่อให้ทันใน 5 วินาที ไม่งั้นดื่ม | [Finish the Hook] Host sings the chorus starter—finish it in 5s or drink! | [サビを歌い継げ] ホストがサビを歌い出し、5秒以内に続けられなければ飲む！",
-      "[ชี้เป้า] ชี้คนที่คิดว่าเมาไวที่สุดในวง คนนั้นดื่ม 1 อึก | [Point & Sip] Point to who you think gets tipsy fastest—that person takes 1 sip! | [一番酔いそう指差し] 一番早く酔いそうな人を指さそう！指された人が一口飲む！"
+      "[สองเด้ง] คุณรอดในรอดนี้...แต่!!!คนถัดไป โทษ×2!!! | [Double Whammy] You're safe this round... but!!! The next person gets a ×2 penalty!!! | [ダブルパンチ] 今回はセーフ…だけど！！！次の人は罰ゲーム×2倍！！！",
+      "[ชิมให้หน่อย] เลือก 1 คน แล้วให้เขาชิมเครื่องดื่มแก้วของคุณ 1 อึก | [Taste Test] Pick 1 person and have them take 1 sip of your drink! | [味見させて] 1人選んで、あなたの飲み物を1口飲ませよう！",
+      "[ไม่ใช่ตานี้] คุณโชคดีมากครับ ไม่ต้องดื่มในตานี้ | [Not This Turn] Lucky you! No drinking on this turn. | [今回はパス] すごくラッキー！今回は飲まなくてOK。",
+      "[คอแห้ง] เหมือนคุณจะคอแห้งนะ ดื่มน้ำเปล่าสัก 1 แก้วหน่อยไหม? | [Dry Throat] Looks like your throat is dry—how about 1 glass of water? | [のど渇いた？] のどが渇いてそうだけど、お水を1杯どう？",
+      "[ซ้ายซวย] คุณรอด แต่ให้คนทางซ้ายมือ ดื่ม 1 อึก | [Leftie's Loss] You're safe, but the person on your left takes 1 sip! | [左隣がピンチ] あなたはセーフ！左隣の人に1口飲ませよう！",
+      "[ขวาซึม] คุณรอด แต่ให้คนทางขวามือ ดื่ม 2 อึก | [Rightie's Regret] You're safe, but the person on your right takes 2 sips! | [右隣がドンマイ] あなたはセーフ！右隣の人に2口飲ませよう！",
+      "[เพื่อนซี้] เลือกเพื่อน 1 คนเป็นบัดดี้ หากคุณหรือบัดดี้ดื่ม ต้องดื่มด้วยกัน (เปลี่ยนคู่ก็ต่อเมื่อมีคนได้บัดดี้คู่ใหม่) | [Bestie Buddy] Pick 1 friend as your buddy—if you or your buddy drinks, you both drink together! (Only changes when someone gets a new buddy.) | [親友バディ] 1人選んでバディにしよう！あなたかバディが飲んだら、2人で一緒に飲む！（誰かが新しいバディを作るまで交代なし）",
+      "[กระจายดาเมจ] ให้คุณเลือกเพื่อนมาอีก 2 คน และดื่มหมดแก้ว | [Splash Damage] Pick 2 other friends and finish your glass! | [巻き添えダメージ] もう2人仲間を選んで、グラスを飲み干そう！",
+      "[ท้าดวล] เลือกคู่แข่งมา 1 คน และเป่ายิ้งฉุบกัน ใครแพ้ดื่มหมดแก้ว | [Challenge] Pick 1 rival and play Rock-Paper-Scissors—loser finishes their glass! | [一騎打ち] ライバルを1人選んでジャンケン勝負！負けた人はグラスを飲み干そう！",
+      "[รอบวง] ยินดีด้วยครับ ดื่มรอบวง ชน!!!! | [Around the Table] Congrats! Everyone drinks—cheers!!!! | [全員乾杯] おめでとう！みんなで一斉に飲もう、乾杯！！！！",
+      "[จัดให้ตามสั่ง] เลือกมา 1 คน คุณจะต้องเป็นคนเติมเครื่องดื่มให้เขา 1 ครั้ง (ไม่มีการดื่มแต่อย่างใด) | [At Your Service] Pick 1 person and top up their drink once! (No drinking for you.) | [ご希望通りに] 1人選んで、その人の飲み物を1回注いであげよう！（飲むわけではありません）",
+      "[จิบเบาๆ] เหมือนคุณจะเจ็บคอนะ จิบน้ำ 1 อึก หน่อยไหม? | [Gentle Sip] Looks like your throat hurts—how about 1 gentle sip of water? | [軽くひとくち] のどが痛そうだけど、お水を1口だけ飲んでみる？",
+      "[เหมาหมด] คุณยกหมด 1 แก้ว | [Clean Sweep] Chug 1 full glass all by yourself! | [全部イッキ] グラス1杯をまるごと一気に飲み干そう！",
+      "[ท้าดวล] เลือกคู่แข่งมา 1 คน และโยนหัวก้อย ใครทายผิด ดื่ม 1 อึก | [Coin Toss Showdown] Pick 1 rival and flip a coin—whoever guesses wrong takes 1 sip! | [コイン勝負] ライバルを1人選んでコイントス！予想を外した人は1口飲もう！"
     ];
 
     let allPlayers = Array.from({ length: 24 }, (_, i) => `#${String(i + 1).padStart(2, "0")}`);
