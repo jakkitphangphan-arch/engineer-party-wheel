@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, overscroll-behavior=none" />
   <title>Wheel of Fate — เกมวงล้อวงเหล้า (TH / EN / JP)</title>
   <style>
     :root {
@@ -20,6 +20,12 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html,
+    body {
+      overscroll-behavior-y: none;
+      overscroll-behavior: none;
+    }
 
     body {
       font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
@@ -76,8 +82,12 @@
       color: #090b12;
     }
 
-    button {
+    button,
+    select {
       font-family: inherit;
+    }
+
+    button {
       cursor: pointer;
       border: none;
       border-radius: 12px;
@@ -280,6 +290,53 @@
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
       border: 4px solid #0f172a;
       pointer-events: none;
+    }
+
+    .spinner-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel-2);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .spinner-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .spinner-label {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .spinner-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 190px;
+    }
+
+    select.spinner-select {
+      background: #0d1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      max-width: 170px;
+      width: 100%;
     }
 
     .wheel-controls {
@@ -505,6 +562,7 @@
       gap: 6px;
       max-height: 145px;
       overflow-y: auto;
+      overscroll-behavior: contain;
       font-size: 0.84rem;
       color: #cbd5e1;
       padding-right: 2px;
@@ -593,6 +651,7 @@
       font-size: 0.9rem;
       min-height: 130px;
       resize: vertical;
+      overscroll-behavior: contain;
     }
 
     textarea.shuffle-flash {
@@ -604,6 +663,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       font-size: 0.85rem;
       color: #cbd5e1;
       background: var(--panel-2);
@@ -626,6 +686,7 @@
       justify-content: center;
       padding: 16px;
       z-index: 85;
+      overscroll-behavior: contain;
     }
 
     .modal-backdrop.open { display: flex; }
@@ -637,6 +698,9 @@
       padding: 24px;
       max-width: 680px;
       width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -688,6 +752,7 @@
       z-index: 90;
       padding: clamp(16px, 3vw, 36px);
       overflow-y: auto;
+      overscroll-behavior: contain;
       align-items: center;
       justify-content: center;
     }
@@ -894,6 +959,17 @@
         <div class="center-cap">SPIN</div>
       </div>
 
+      <div class="spinner-box">
+        <div class="spinner-row">
+          <span class="spinner-label">🎯 คนกดหมุนตานี้:</span>
+          <div class="spinner-controls">
+            <select class="spinner-select" id="spinnerSelect" aria-label="เลือกคนกดหมุนตานี้"></select>
+            <button class="btn-secondary btn-sm" type="button" id="randomSpinnerBtn" title="สุ่มเลือกคนกดหมุน">🎲 สุ่มคนกด</button>
+          </div>
+        </div>
+        <div class="hint" id="selfGuardHint">🛡️ กันตัวเอง: เปิดอยู่ (ถ้าจิ้มโดนคนกดหมุนตานี้ ระบบจะให้รอดและเลื่อนไปคนถัดไป)</div>
+      </div>
+
       <div class="wheel-controls">
         <button class="btn-spin" id="spinBtn">🎯 หมุนวงล้อชะตา (Space)</button>
         <button class="btn-secondary" id="rerollFateBtn">🎲 สุ่มชะตาใหม่ให้คนเดิม</button>
@@ -973,15 +1049,20 @@
       <button class="btn-ok" id="updatePlayersBtn">อัปเดตวงล้อ</button>
 
       <label class="option-row">
+        <span>🛡️ กันคนกดหมุนไม่ให้โดนตัวเอง</span>
+        <input type="checkbox" id="selfGuardToggle" checked />
+      </label>
+
+      <label class="option-row">
         <span>ตัดชื่อคนโดนแล้วออกชั่วคราว</span>
         <input type="checkbox" id="removePickedToggle" />
       </label>
 
       <div class="hint">
         <strong>วิธีเล่นในวง:</strong><br/>
-        - กด <b>หมุนวงล้อชะตา</b> หรือ <code>Spacebar</code> เพื่อสุ่มคนโดนและชะตา<br/>
-        - กดที่ <b>กล่องชะตา</b> เพื่อขยายเต็มจอ และกดที่ภาษา EN / JP เพื่อสลับเป็นการ์ดหลัก<br/>
-        - กดที่ <b>ประวัติล่าสุด</b> เพื่อย้อนดูชะตาของรอบก่อนหน้า
+        - เลือก <b>คนกดหมุนตานี้</b> ด้านใต้วงล้อ แล้วกด <b>หมุนวงล้อชะตา</b> หรือ <code>Spacebar</code><br/>
+        - ถ้าเปิด <b>กันคนกดหมุนไม่ให้โดนตัวเอง</b> ไว้ แล้วเข็มชี้โดนชื่อคนกด ระบบจะกันให้รอดและเลื่อนไปคนถัดไป<br/>
+        - กดที่ <b>กล่องชะตา</b> เพื่อขยายเต็มจอ หรือกดที่ <b>ประวัติล่าสุด</b> เพื่อดูย้อนหลัง
       </div>
     </aside>
   </main>
@@ -1107,6 +1188,50 @@
   </div>
 
   <script>
+    // Guard against accidental pull-to-refresh on mobile while keeping scrollable boxes usable
+    let touchStartY = 0;
+
+    function findScrollableAncestor(el, deltaY) {
+      let node = el;
+      while (node && node !== document.body && node !== document.documentElement) {
+        const style = window.getComputedStyle(node);
+        const overflowY = style.overflowY;
+        const canScrollY = (overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight;
+        if (canScrollY) {
+          if (deltaY < 0 && node.scrollTop > 0) return node;
+          if (deltaY > 0 && node.scrollTop + node.clientHeight < node.scrollHeight) return node;
+          return node;
+        }
+        node = node.parentElement;
+      }
+      return null;
+    }
+
+    document.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) {
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    document.addEventListener("touchmove", (e) => {
+      if (e.touches.length !== 1) return;
+      const currentY = e.touches[0].clientY;
+      const deltaY = currentY - touchStartY;
+      const scrollContainer = findScrollableAncestor(e.target, deltaY);
+
+      if (scrollContainer) {
+        if (deltaY > 0 && scrollContainer.scrollTop <= 0) {
+          e.preventDefault();
+        }
+        return;
+      }
+
+      const pageScrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+      if (pageScrollTop <= 0 && deltaY > 0) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
     const palette = [
       "#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4",
       "#3b82f6", "#8b5cf6", "#ec4899", "#14b8a6", "#f43f5e"
@@ -1133,6 +1258,8 @@
     let isSpinning = false;
     let isShuffling = false;
     let roundCount = 0;
+    let currentSpinner = allPlayers[0] || "";
+    let lastGuardNote = "";
     let currentWinner = "";
     let currentFate = {
       tag: "ชะตา / กติกา",
@@ -1156,6 +1283,9 @@
     const canvas = document.getElementById("wheelCanvas");
     const ctx = canvas.getContext("2d");
     const pointerEl = document.getElementById("wheelPointer");
+    const spinnerSelectEl = document.getElementById("spinnerSelect");
+    const selfGuardToggle = document.getElementById("selfGuardToggle");
+    const selfGuardHintEl = document.getElementById("selfGuardHint");
     const statusBanner = document.getElementById("statusBanner");
     const statusHeadline = document.getElementById("statusHeadline");
     const statusSub = document.getElementById("statusSub");
@@ -1204,6 +1334,75 @@
     const historyModalTextEnEl = document.getElementById("historyModalTextEn");
     const historyModalTagJpEl = document.getElementById("historyModalTagJp");
     const historyModalTextJpEl = document.getElementById("historyModalTextJp");
+
+    function normalizeNameKey(name) {
+      return (name || "").trim().toLowerCase();
+    }
+
+    function syncSpinnerOptions() {
+      const candidatePool = activePlayers.length ? activePlayers : allPlayers;
+      spinnerSelectEl.innerHTML = "";
+
+      if (!candidatePool.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "ไม่มีรายชื่อ";
+        spinnerSelectEl.appendChild(opt);
+        currentSpinner = "";
+        return;
+      }
+
+      const matched = candidatePool.find((p) => normalizeNameKey(p) === normalizeNameKey(currentSpinner));
+      currentSpinner = matched || candidatePool[0];
+
+      candidatePool.forEach((player) => {
+        const opt = document.createElement("option");
+        opt.value = player;
+        opt.textContent = player;
+        if (player === currentSpinner) opt.selected = true;
+        spinnerSelectEl.appendChild(opt);
+      });
+    }
+
+    function updateSelfGuardHint() {
+      if (!selfGuardToggle.checked) {
+        selfGuardHintEl.textContent = "⚠️ กันตัวเอง: ปิดอยู่ (คนกดหมุนมีสิทธิ์โดนตัวเองได้)";
+      } else if (activePlayers.length <= 1) {
+        selfGuardHintEl.textContent = "🛡️ กันตัวเอง: เปิดอยู่ (แต่เหลือผู้เล่นบนวงล้อเพียงคนเดียว)";
+      } else {
+        selfGuardHintEl.textContent = `🛡️ กันตัวเอง: เปิดอยู่ (${currentSpinner || "-"} จะไม่โดนตัวเองในตานี้)`;
+      }
+    }
+
+    function resolveWinnerWithSelfGuard(rawIndex) {
+      const n = activePlayers.length;
+      if (!n) return { index: -1, winner: "", guarded: false };
+
+      const rawWinner = activePlayers[rawIndex];
+      const isSameAsSpinner =
+        selfGuardToggle.checked &&
+        Boolean(currentSpinner) &&
+        normalizeNameKey(rawWinner) === normalizeNameKey(currentSpinner);
+
+      if (!isSameAsSpinner) {
+        return { index: rawIndex, winner: rawWinner, guarded: false };
+      }
+
+      for (let offset = 1; offset < n; offset++) {
+        const nextIdx = (rawIndex + offset) % n;
+        const candidate = activePlayers[nextIdx];
+        if (normalizeNameKey(candidate) !== normalizeNameKey(currentSpinner)) {
+          return {
+            index: nextIdx,
+            winner: candidate,
+            guarded: true,
+            blockedName: rawWinner
+          };
+        }
+      }
+
+      return { index: rawIndex, winner: rawWinner, guarded: false };
+    }
 
     function shuffleArray(arr) {
       const copy = [...arr];
@@ -1459,6 +1658,7 @@
       playersInput.classList.add("shuffle-flash");
       document.getElementById("shufflePlayersBtn").disabled = true;
       document.getElementById("spinBtn").disabled = true;
+      document.getElementById("randomSpinnerBtn").disabled = true;
 
       const totalSteps = 9;
       let step = 0;
@@ -1527,6 +1727,8 @@
       playersInput.value = allPlayers.join("\n");
       playerCountEl.textContent = `${activePlayers.length} / ${allPlayers.length} คน`;
       roundPillEl.textContent = `รอบที่ ${roundCount}`;
+      syncSpinnerOptions();
+      updateSelfGuardHint();
 
       fateTagEl.textContent = currentFate.tag || "ชะตา / กติกา";
       fateTextEl.textContent = currentFate.text || "";
@@ -1567,13 +1769,15 @@
       document.getElementById("spinBtn").disabled = busy || activePlayers.length === 0;
       document.getElementById("rerollFateBtn").disabled = busy || !currentWinner;
       document.getElementById("shufflePlayersBtn").disabled = busy || activePlayers.length < 2;
+      document.getElementById("randomSpinnerBtn").disabled = busy || activePlayers.length < 2;
+      spinnerSelectEl.disabled = busy || activePlayers.length === 0;
     }
 
     function updateStatusBanner() {
       statusBanner.classList.remove("suspense", "announced");
       if (phase === "spinning") {
         statusHeadline.textContent = "🔥 สถานะ: วงล้อกำลังหมุนเต็มแรง!";
-        statusSub.textContent = "ทุกคนในวงจับตาดูให้ดี";
+        statusSub.textContent = currentSpinner ? `คนกดตานี้: ${currentSpinner}` : "ทุกคนในวงจับตาดูให้ดี";
       } else if (phase === "suspense") {
         statusBanner.classList.add("suspense");
         statusHeadline.textContent = "⚠️ สถานะ: ใกล้หยุดแล้ว!! หัวใจจะวาย...";
@@ -1581,10 +1785,14 @@
       } else if (phase === "announced") {
         statusBanner.classList.add("announced");
         statusHeadline.textContent = `🎊 สถานะ: ประกาศผลรอบที่ ${roundCount} แล้ว!`;
-        statusSub.textContent = `${currentWinner} — ${currentFate.text}`;
+        statusSub.textContent = lastGuardNote
+          ? `${lastGuardNote} → ${currentWinner} — ${currentFate.text}`
+          : `${currentWinner} — ${currentFate.text}`;
       } else {
         statusHeadline.textContent = "⚪ สถานะ: พร้อมเริ่มรอบใหม่";
-        statusSub.textContent = "กดปุ่มหมุนหรือ Spacebar เพื่อเริ่ม";
+        statusSub.textContent = currentSpinner
+          ? `คนกดตานี้: ${currentSpinner} • กดปุ่มหมุนหรือ Spacebar เพื่อเริ่ม`
+          : "กดปุ่มหมุนหรือ Spacebar เพื่อเริ่ม";
       }
     }
 
@@ -1691,9 +1899,12 @@
       if (isSpinning || isShuffling || !activePlayers.length) return;
       isSpinning = true;
       phase = "spinning";
+      lastGuardNote = "";
       document.getElementById("spinBtn").disabled = true;
       document.getElementById("rerollFateBtn").disabled = true;
       document.getElementById("shufflePlayersBtn").disabled = true;
+      document.getElementById("randomSpinnerBtn").disabled = true;
+      spinnerSelectEl.disabled = true;
       chosenLabel.textContent = "วงล้อกำลังหมุน...";
       chosenNameEl.textContent = "???";
       chosenBox.classList.remove("celebrate");
@@ -1741,8 +1952,14 @@
         if (t < 1) {
           requestAnimationFrame(animate);
         } else {
-          const idx = getWinnerIndex();
-          const winner = activePlayers[idx];
+          const rawIdx = getWinnerIndex();
+          const resolved = resolveWinnerWithSelfGuard(rawIdx);
+          const idx = resolved.index;
+          const winner = resolved.winner;
+          lastGuardNote = resolved.guarded
+            ? `🛡️ กันตัวเองสำเร็จ! ${resolved.blockedName} รอดตานี้ไปก่อน`
+            : "";
+
           currentWinner = winner;
           roundCount += 1;
           currentFate = pickFate();
@@ -1763,6 +1980,12 @@
 
           if (removePickedToggle.checked) {
             activePlayers.splice(idx, 1);
+          }
+
+          // Advance spinner to the next player in activePlayers if available
+          if (activePlayers.length > 0) {
+            const nextSpinnerIdx = (idx + 1) % activePlayers.length;
+            currentSpinner = activePlayers[nextSpinnerIdx];
           }
 
           syncUIFromState(true);
@@ -1795,6 +2018,8 @@
     function resetGameState() {
       if (isSpinning || isShuffling) return;
       activePlayers = [...allPlayers];
+      currentSpinner = activePlayers[0] || "";
+      lastGuardNote = "";
       roundCount = 0;
       currentWinner = "";
       currentFate = {
@@ -1810,7 +2035,33 @@
       syncUIFromState(false);
     }
 
+    window.addEventListener("beforeunload", (e) => {
+      if (isSpinning || isShuffling || roundCount > 0 || historyItems.length > 0) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
     // Buttons & Events
+    spinnerSelectEl.addEventListener("change", () => {
+      currentSpinner = spinnerSelectEl.value;
+      updateSelfGuardHint();
+      if (phase === "idle") updateStatusBanner();
+    });
+
+    document.getElementById("randomSpinnerBtn").addEventListener("click", () => {
+      if (isSpinning || isShuffling || activePlayers.length < 2) return;
+      const candidates = activePlayers.filter((p) => normalizeNameKey(p) !== normalizeNameKey(currentSpinner));
+      const pool = candidates.length ? candidates : activePlayers;
+      currentSpinner = pool[Math.floor(Math.random() * pool.length)];
+      playTick(820, 0.06);
+      syncUIFromState(false);
+    });
+
+    selfGuardToggle.addEventListener("change", () => {
+      updateSelfGuardHint();
+    });
+
     document.getElementById("spinBtn").addEventListener("click", spinWheel);
     document.getElementById("rerollFateBtn").addEventListener("click", rerollCurrentFate);
     document.getElementById("spotlightRerollBtn").addEventListener("click", rerollCurrentFate);
@@ -1867,6 +2118,7 @@
       if (!cleaned.length) return;
       allPlayers = cleaned;
       activePlayers = [...allPlayers];
+      currentSpinner = activePlayers[0] || "";
       phase = "idle";
       syncUIFromState(false);
     });
@@ -1874,6 +2126,7 @@
     document.getElementById("preset20Btn").addEventListener("click", () => {
       allPlayers = Array.from({ length: 20 }, (_, i) => `#${String(i + 1).padStart(2, "0")}`);
       activePlayers = [...allPlayers];
+      currentSpinner = activePlayers[0] || "";
       phase = "idle";
       syncUIFromState(false);
     });
@@ -1881,6 +2134,7 @@
     document.getElementById("preset30Btn").addEventListener("click", () => {
       allPlayers = Array.from({ length: 30 }, (_, i) => `#${String(i + 1).padStart(2, "0")}`);
       activePlayers = [...allPlayers];
+      currentSpinner = activePlayers[0] || "";
       phase = "idle";
       syncUIFromState(false);
     });
@@ -1932,7 +2186,7 @@
           return;
         }
       }
-      if (["TEXTAREA", "INPUT"].includes(document.activeElement.tagName)) return;
+      if (["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
       if (e.code === "Space") {
         e.preventDefault();
         spinWheel();
